@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RentalMan 系统可视化 · 工业精密图谱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-base:#0a0e14;
+    --bg-elev-1:#131720;
+    --bg-elev-2:#1c2230;
+    --bg-elev-3:#252b3a;
+    --border-line:#2a3142;
+    --border-soft:#1f2533;
+    --text-primary:#e6edf3;
+    --text-muted:#8b949e;
+    --text-dim:#5c6370;
+    --accent-amber:#ffb347;
+    --accent-amber-bright:#ffc857;
+    --accent-amber-glow:rgba(255,179,71,0.18);
+    --accent-steel:#4d9fff;
+    --accent-steel-bright:#6db5ff;
+    --accent-steel-glow:rgba(77,159,255,0.18);
+    --status-red:#ff5c5c;
+    --status-yellow:#ffcc4d;
+    --status-blue:#4d9fff;
+    --status-green:#4ade80;
+    --grid-line:rgba(255,255,255,0.025);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:'Manrope',sans-serif;
+    background:var(--bg-base);
+    color:var(--text-primary);
+    overflow-x:hidden;
+    position:relative;
+  }
+  /* 工业网格背景 */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+    background-size:48px 48px;
+    pointer-events:none;
+    z-index:0;
+  }
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 0%,rgba(255,179,71,0.06),transparent),
+      radial-gradient(ellipse 60% 50% at 90% 100%,rgba(77,159,255,0.06),transparent);
+    pointer-events:none;
+    z-index:0;
+  }
+  /* 噪点纹理 */
+  .grain{
+    position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0.04;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* === 顶部栏 === */
+  header{
+    position:relative;z-index:5;
+    padding:28px 40px 20px;
+    border-bottom:1px solid var(--border-line);
+    background:linear-gradient(180deg,rgba(19,23,32,0.6),transparent);
+    backdrop-filter:blur(8px);
+  }
+  .brand-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .brand-mark{
+    display:flex;align-items:center;gap:18px;
+  }
+  .logo-glyph{
+    width:54px;height:54px;
+    border:1.5px solid var(--accent-amber);
+    background:linear-gradient(135deg,rgba(255,179,71,0.12),transparent);
+    display:grid;place-items:center;
+    transform:rotate(45deg);
+    position:relative;
+  }
+  .logo-glyph::before{
+    content:"";position:absolute;inset:6px;
+    border:1px solid var(--accent-amber-bright);
+    opacity:0.5;
+  }
+  .logo-glyph span{
+    transform:rotate(-45deg);
+    font-family:'Bebas Neue',sans-serif;
+    color:var(--accent-amber-bright);
+    font-size:22px;letter-spacing:1px;
+  }
+  .brand-text h1{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:42px;letter-spacing:2px;
+    line-height:1;
+    background:linear-gradient(90deg,var(--text-primary) 0%,var(--accent-amber-bright) 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .brand-text .sub{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:var(--text-muted);
+    letter-spacing:3px;text-transform:uppercase;
+    margin-top:6px;
+  }
+  .meta-cluster{
+    display:flex;gap:32px;flex-wrap:wrap;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+  }
+  .meta-item{display:flex;flex-direction:column;gap:4px}
+  .meta-item .k{color:var(--text-dim);text-transform:uppercase;letter-spacing:1.5px;font-size:9px}
+  .meta-item .v{color:var(--accent-amber);font-weight:500}
+
+  /* === 主体 === */
+  .layout{
+    position:relative;z-index:2;
+    display:grid;
+    grid-template-columns:240px 1fr;
+    min-height:calc(100vh - 130px);
+  }
+  /* 侧边导航 */
+  nav.tabs{
+    border-right:1px solid var(--border-line);
+    padding:32px 20px;
+    background:rgba(19,23,32,0.4);
+    backdrop-filter:blur(6px);
+  }
+  .nav-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;letter-spacing:2px;
+    color:var(--text-dim);text-transform:uppercase;
+    margin-bottom:18px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .nav-label::before{content:"";width:18px;height:1px;background:var(--accent-amber)}
+  .tab-btn{
+    width:100%;text-align:left;
+    background:transparent;border:none;color:var(--text-muted);
+    padding:14px 16px;cursor:pointer;
+    font-family:'Manrope',sans-serif;font-size:14px;font-weight:500;
+    border-left:2px solid transparent;
+    transition:all 0.25s ease;
+    display:flex;flex-direction:column;gap:4px;
+    margin-bottom:4px;position:relative;
+  }
+  .tab-btn .idx{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px;color:var(--text-dim);letter-spacing:1px;
+  }
+  .tab-btn:hover{
+    background:rgba(255,179,71,0.05);
+    color:var(--text-primary);
+  }
+  .tab-btn.active{
+    background:linear-gradient(90deg,rgba(255,179,71,0.12),transparent);
+    color:var(--accent-amber-bright);
+    border-left-color:var(--accent-amber);
+  }
+  .tab-btn.active .idx{color:var(--accent-amber)}
+
+  .nav-foot{
+    margin-top:auto;padding-top:32px;
+    border-top:1px solid var(--border-soft);
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px;color:var(--text-dim);
+    line-height:1.7;
+  }
+
+  /* 主内容 */
+  main.stage{
+    padding:32px 40px 60px;
+    overflow:hidden;
+  }
+  .panel{display:none;animation:fadeUp 0.5s ease}
+  .panel.active{display:block}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .panel-head{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    margin-bottom:28px;padding-bottom:18px;
+    border-bottom:1px solid var(--border-line);
+    gap:24px;flex-wrap:wrap;
+  }
+  .panel-head .title{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:32px;letter-spacing:1.5px;
+    color:var(--text-primary);
+  }
+  .panel-head .title em{color:var(--accent-amber-bright);font-style:normal}
+  .panel-head .desc{
+    font-size:13px;color:var(--text-muted);
+    max-width:540px;line-height:1.6;
+  }
+  .panel-head .stamp{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;color:var(--text-dim);
+    padding:6px 12px;border:1px solid var(--border-line);
+    letter-spacing:1.5px;
+  }
+
+  /* === 卡片通用 === */
+  .card{
+    background:linear-gradient(180deg,var(--bg-elev-1),var(--bg-elev-2));
+    border:1px solid var(--border-line);
+    padding:24px;position:relative;
+  }
+  .card::before{
+    content:"";position:absolute;top:-1px;left:-1px;
+    width:14px;height:14px;
+    border-top:1.5px solid var(--accent-amber);
+    border-left:1.5px solid var(--accent-amber);
+  }
+  .card-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:2px;
+    color:var(--accent-amber);text-transform:uppercase;
+    margin-bottom:16px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .card-title .dot{width:6px;height:6px;background:var(--accent-amber);border-radius:50%;box-shadow:0 0 8px var(--accent-amber)}
+
+  /* === 架构图 === */
+  .arch-wrap{
+    display:grid;grid-template-columns:1fr 320px;gap:24px;
+  }
+  .arch-canvas{
+    background:linear-gradient(180deg,var(--bg-elev-1),var(--bg-elev-2));
+    border:1px solid var(--border-line);
+    padding:24px;position:relative;overflow:hidden;
+    min-height:580px;
+  }
+  .arch-canvas::after{
+    content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(circle at 50% 50%,rgba(255,179,71,0.06),transparent 60%);
+    pointer-events:none;
+  }
+  .arch-svg{width:100%;height:590px;display:block;position:relative;z-index:2}
+
+  .legend-col{display:flex;flex-direction:column;gap:16px}
+  .legend-item{
+    border:1px solid var(--border-line);
+    padding:16px 18px;
+    background:var(--bg-elev-1);
+    cursor:pointer;transition:all 0.25s;
+    position:relative;
+  }
+  .legend-item:hover{border-color:var(--accent-amber);transform:translateX(4px)}
+  .legend-item.hot{border-color:var(--accent-amber);background:linear-gradient(90deg,rgba(255,179,71,0.08),transparent)}
+  .legend-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .legend-swatch{width:10px;height:10px;flex-shrink:0}
+  .legend-name{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-primary);font-weight:500}
+  .legend-desc{font-size:11px;color:var(--text-muted);line-height:1.5}
+
+  /* SVG 节点样式 */
+  .node-core{cursor:pointer}
+  .node-core rect{transition:all 0.3s}
+  .node-core:hover rect{filter:brightness(1.2)}
+  .node-label{font-family:'Manrope',sans-serif;font-size:13px;font-weight:600;fill:var(--text-primary)}
+  .node-sub{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted);letter-spacing:1px}
+  .core-title{font-family:'Bebas Neue',sans-serif;font-size:24px;fill:var(--accent-amber-bright);letter-spacing:2px}
+  .core-sub{font-family:'JetBrains Mono',monospace;font-size:10px;fill:var(--text-muted);letter-spacing:2px}
+  .flow-line{
+    stroke:var(--accent-amber);
+    stroke-width:1.2;
+    fill:none;
+    stroke-dasharray:5 5;
+    opacity:0.4;
+  }
+  .flow-pulse{
+    stroke:var(--accent-amber-bright);
+    stroke-width:2;
+    fill:none;
+    stroke-dasharray:8 80;
+    animation:dashflow 3s linear infinite;
+    filter:drop-shadow(0 0 4px var(--accent-amber));
+  }
+  @keyframes dashflow{to{stroke-dashoffset:-88}}
+
+  .ring-rot{transform-origin:center;animation:rot 60s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* === 时序图 === */
+  .seq-canvas{
+    background:linear-gradient(180deg,var(--bg-elev-1),var(--bg-elev-2));
+    border:1px solid var(--border-line);
+    padding:28px 20px;overflow-x:auto;
+  }
+  .seq-svg{min-width:1100px;width:100%;height:auto;display:block}
+  .lane-label{font-family:'Bebas Neue',sans-serif;font-size:16px;fill:var(--accent-amber-bright);letter-spacing:1.5px}
+  .lane-sub{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted);letter-spacing:1px}
+  .phase-box{font-family:'Manrope',sans-serif;font-size:11px;font-weight:600}
+  .phase-detail{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted)}
+  .axis-tick{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-dim)}
+
+  .seq-legend{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;font-family:'JetBrains Mono',monospace;font-size:11px}
+  .seq-legend > div{display:flex;align-items:center;gap:8px;color:var(--text-muted)}
+  .seq-legend .sq{width:12px;height:12px}
+
+  /* === 调度深度 === */
+  .disp-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+  .disp-grid.full{grid-template-columns:1fr}
+  .kanban{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+    margin-top:14px;
+  }
+  .kcol{
+    background:var(--bg-elev-1);border:1px solid var(--border-line);
+    padding:14px;min-height:240px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .kcol-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:10px;border-bottom:1px solid var(--border-soft);
+    font-family:'JetBrains Mono',monospace;font-size:11px;
+    letter-spacing:1.5px;color:var(--text-muted);
+    text-transform:uppercase;
+  }
+  .kcol-head .count{
+    background:var(--bg-elev-3);padding:2px 8px;
+    color:var(--accent-amber-bright);font-size:10px;
+  }
+  .kcard{
+    background:var(--bg-elev-2);
+    border:1px solid var(--border-line);
+    border-left:3px solid var(--status-yellow);
+    padding:12px;cursor:grab;
+    transition:all 0.2s;
+    position:relative;
+  }
+  .kcard:hover{border-color:var(--accent-amber);transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+  .kcard.green{border-left-color:var(--status-green)}
+  .kcard.blue{border-left-color:var(--status-blue)}
+  .kcard.red{border-left-color:var(--status-red)}
+  .kcard-id{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:1px}
+  .kcard-eq{font-size:13px;font-weight:600;color:var(--text-primary);margin:4px 0 6px}
+  .kcard-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+  .kcard-tag{
+    position:absolute;top:8px;right:8px;
+    font-family:'JetBrains Mono',monospace;font-size:8px;
+    padding:1px 5px;background:rgba(255,179,71,0.15);
+    color:var(--accent-amber-bright);letter-spacing:1px;
+  }
+
+  /* 状态机 */
+  .sm-svg{width:100%;height:340px;display:block}
+  .sm-state{font-family:'Bebas Neue',sans-serif;font-size:14px;fill:var(--text-primary);letter-spacing:1px}
+  .sm-sub{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted)}
+  .sm-arrow{stroke:var(--accent-steel);stroke-width:1.5;fill:none;marker-end:url(#smArrow)}
+  .sm-arrow.auto{stroke-dasharray:4 4;animation:dashflow 2s linear infinite}
+
+  /* 司机App流程 */
+  .app-flow{display:flex;align-items:stretch;gap:0;margin-top:18px;flex-wrap:wrap}
+  .app-step{
+    flex:1;min-width:160px;
+    background:var(--bg-elev-1);
+    border:1px solid var(--border-line);
+    padding:16px;position:relative;
+    transition:all 0.25s;
+  }
+  .app-step:not(:last-child){margin-right:-1px}
+  .app-step:hover{background:var(--bg-elev-2);z-index:2;border-color:var(--accent-amber)}
+  .app-step .num{
+    font-family:'JetBrains Mono',monospace;font-size:9px;
+    color:var(--accent-amber);letter-spacing:1.5px;
+  }
+  .app-step .nm{
+    font-family:'Bebas Neue',sans-serif;font-size:18px;
+    color:var(--text-primary);margin:6px 0;letter-spacing:1px;
+  }
+  .app-step .ds{font-size:11px;color:var(--text-muted);line-height:1.5}
+  .app-step::after{
+    content:"›";position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    color:var(--accent-amber);font-size:24px;font-family:'Bebas Neue',sans-serif;
+    opacity:0.4;
+  }
+  .app-step:last-child::after{display:none}
+
+  /* 详情卡组 */
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  .feat{
+    background:var(--bg-elev-1);border:1px solid var(--border-line);
+    padding:18px;
+  }
+  .feat .ft-h{
+    font-family:'Bebas Neue',sans-serif;font-size:18px;
+    color:var(--accent-amber-bright);letter-spacing:1px;margin-bottom:10px;
+  }
+  .feat ul{list-style:none;padding:0}
+  .feat li{
+    font-size:12px;color:var(--text-muted);line-height:1.6;
+    padding-left:14px;position:relative;
+  }
+  .feat li::before{
+    content:"";position:absolute;left:0;top:9px;
+    width:6px;height:1px;background:var(--accent-amber);
+  }
+
+  /* 底部脚注 */
+  footer{
+    border-top:1px solid var(--border-line);
+    padding:18px 40px;
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    font-family:'JetBrains Mono',monospace;font-size:10px;
+    color:var(--text-dim);letter-spacing:1px;
+    position:relative;z-index:2;
+  }
+  footer .blink{display:inline-block;width:8px;height:8px;background:var(--status-green);border-radius:50%;animation:blink 1.6s infinite;margin-right:8px;vertical-align:middle}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  /* 响应式 */
+  @media (max-width:1100px){
+    .arch-wrap{grid-template-columns:1fr}
+    .disp-grid{grid-template-columns:1fr}
+    .feat-grid{grid-template-columns:1fr 1fr}
+    .kanban{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr}
+    nav.tabs{border-right:none;border-bottom:1px solid var(--border-line)}
+    main.stage{padding:24px 20px 40px}
+    header{padding:20px}
+    .brand-text h1{font-size:32px}
+    .feat-grid,.kanban{grid-template-columns:1fr}
+    .app-step{min-width:140px}
+  }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<header>
+  <div class="brand-row">
+    <div class="brand-mark">
+      <div class="logo-glyph"><span>R</span></div>
+      <div class="brand-text">
+        <h1>RENTALMAN 工业图谱</h1>
+        <div class="sub">Equipment Rental · ERP Ecosystem · Visualization Deck</div>
+      </div>
+    </div>
+    <div class="meta-cluster">
+      <div class="meta-item"><span class="k">Vendor</span><span class="v">Win Systems</span></div>
+      <div class="meta-item"><span class="k">Since</span><span class="v">1991</span></div>
+      <div class="meta-item"><span class="k">Parent</span><span class="v">Constellation · Valaris</span></div>
+      <div class="meta-item"><span class="k">Module</span><span class="v">Architecture / Lifecycle / Dispatch</span></div>
+      <div class="meta-item"><span class="k">Doc</span><span class="v">v1.0 · 2026-09-01</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="tabs">
+    <div class="nav-label">视图导航 / NAV</div>
+    <button class="tab-btn active" data-tab="arch">
+      <span class="idx">01 / VIEW</span>
+      <span>系统架构图</span>
+    </button>
+    <button class="tab-btn" data-tab="seq">
+      <span class="idx">02 / VIEW</span>
+      <span>租赁生命周期时序</span>
+    </button>
+    <button class="tab-btn" data-tab="disp">
+      <span class="idx">03 / VIEW</span>
+      <span>调度模块深度展开</span>
+    </button>
+    <div class="nav-foot">
+      RENDERED LOCALLY<br>
+      SVG VECTOR · NO API<br>
+      INTERACTIVE TABS<br>
+      <span style="color:var(--status-green)">● SYSTEM READY</span>
+    </div>
+  </nav>
+
+  <main class="stage">
+
+    <!-- ============ Tab 1: 系统架构 ============ -->
+    <section class="panel active" id="panel-arch">
+      <div class="panel-head">
+        <div>
+          <div class="title">系统架构 · <em>中央核心 + 点解决方案</em></div>
+          <div class="desc">RentalMan 自 1991 年从单一桌面 ERP 演进为以「业务逻辑 + 共享数据库」为核心的中央系统,外围构建针对不同岗位的定制化点解决方案,所有点方案均回流到唯一数据源。</div>
+        </div>
+        <div class="stamp">FIG · 01 / ARCHITECTURE</div>
+      </div>
+
+      <div class="arch-wrap">
+        <div class="arch-canvas">
+          <svg class="arch-svg" viewBox="0 0 760 590" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffb347" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="#ffb347" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="coreFill" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1c2230"/>
+                <stop offset="100%" stop-color="#252b3a"/>
+              </linearGradient>
+              <filter id="glow"><feGaussianBlur stdDeviation="3"/></filter>
+            </defs>
+
+            <!-- 背景光环 -->
+            <circle cx="380" cy="280" r="220" fill="url(#coreGrad)"/>
+            <!-- 旋转外环 -->
+            <g class="ring-rot">
+              <circle cx="380" cy="280" r="210" fill="none" stroke="#2a3142" stroke-width="1" stroke-dasharray="2 6"/>
+              <circle cx="380" cy="280" r="180" fill="none" stroke="#1f2533" stroke-width="1"/>
+            </g>
+            <circle cx="380" cy="280" r="150" fill="none" stroke="#ffb347" stroke-width="0.6" stroke-dasharray="1 3" opacity="0.4"/>
+
+            <!-- 数据流连接线 (6条主连接 · 顺时针环形) -->
+            <!-- 1. 客户门户 顶部 -->
+            <path class="flow-line" d="M 380,120 L 380,220"/>
+            <path class="flow-pulse" d="M 380,120 L 380,220"/>
+            <!-- 2. 桌面应用 右上 -->
+            <path class="flow-line" d="M 480,220 Q 470,230 460,240"/>
+            <path class="flow-pulse" d="M 480,220 Q 470,230 460,240" style="animation-delay:-0.4s"/>
+            <!-- 3. 调度方案 右下 -->
+            <path class="flow-line" d="M 480,380 Q 470,350 460,320"/>
+            <path class="flow-pulse" d="M 480,380 Q 470,350 460,320" style="animation-delay:-0.8s"/>
+            <!-- 4. 移动应用 底部 -->
+            <path class="flow-line" d="M 380,460 L 380,340"/>
+            <path class="flow-pulse" d="M 380,460 L 380,340" style="animation-delay:-1.2s"/>
+            <!-- 5. 后端管理 左下 -->
+            <path class="flow-line" d="M 280,380 Q 290,350 300,320"/>
+            <path class="flow-pulse" d="M 280,380 Q 290,350 300,320" style="animation-delay:-1.6s"/>
+            <!-- 6. 报表 BI 左上 -->
+            <path class="flow-line" d="M 280,220 Q 290,230 300,240"/>
+            <path class="flow-pulse" d="M 280,220 Q 290,230 300,240" style="animation-delay:-2s"/>
+
+            <!-- 中央核心 -->
+            <g class="node-core" onclick="highlightLegend(0)">
+              <rect x="300" y="220" width="160" height="120" rx="2" fill="url(#coreFill)" stroke="#ffb347" stroke-width="1.5"/>
+              <rect x="306" y="226" width="148" height="108" rx="1" fill="none" stroke="#ffb347" stroke-width="0.6" opacity="0.4"/>
+              <text x="380" y="262" text-anchor="middle" class="core-title">RENTALMAN</text>
+              <text x="380" y="278" text-anchor="middle" class="core-sub">CORE</text>
+              <line x1="328" y1="290" x2="432" y2="290" stroke="#2a3142" stroke-width="1"/>
+              <text x="380" y="306" text-anchor="middle" class="node-sub" fill="#8b949e">业务逻辑</text>
+              <text x="380" y="320" text-anchor="middle" class="node-sub" fill="#8b949e">共享数据库 · SOURCE OF TRUTH</text>
+              <!-- 角标 -->
+              <path d="M 300,220 l 8,0 M 300,220 l 0,8" stroke="#ffc857" stroke-width="2" fill="none"/>
+              <path d="M 460,220 l -8,0 M 460,220 l 0,8" stroke="#ffc857" stroke-width="2" fill="none"/>
+              <path d="M 300,340 l 8,0 M 300,340 l 0,-8" stroke="#ffc857" stroke-width="2" fill="none"/>
+              <path d="M 460,340 l -8,0 M 460,340 l 0,-8" stroke="#ffc857" stroke-width="2" fill="none"/>
+            </g>
+
+            <!-- 6 个点解决方案节点 (顺时针环形 · 顶→右下→底→左上) -->
+            <!-- 1. 客户门户 顶部 -->
+            <g class="node-core" onclick="highlightLegend(1)">
+              <rect x="300" y="40" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
+              <text x="380" y="70" text-anchor="middle" class="node-label">客户门户</text>
+              <text x="380" y="88" text-anchor="middle" class="node-sub">CUSTOMER PORTAL</text>
+              <text x="380" y="106" text-anchor="middle" class="node-sub" fill="#5c6370">客户自助 / 电商</text>
+            </g>
+            <!-- 2. 桌面应用 右上 -->
+            <g class="node-core" onclick="highlightLegend(2)">
+              <rect x="480" y="140" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
+              <text x="560" y="170" text-anchor="middle" class="node-label">桌面应用</text>
+              <text x="560" y="188" text-anchor="middle" class="node-sub">DESKTOP · COUNTER</text>
+              <text x="560" y="206" text-anchor="middle" class="node-sub" fill="#5c6370">内勤 / 柜台 / 协调员</text>
+            </g>
+            <!-- 3. 调度方案 右下 -->
+            <g class="node-core" onclick="highlightLegend(3)">
+              <rect x="480" y="380" width="160" height="80" rx="2" fill="#1c2230" stroke="#ffb347" stroke-width="1"/>
+              <text x="560" y="410" text-anchor="middle" class="node-label" fill="#ffb347">调度方案</text>
+              <text x="560" y="428" text-anchor="middle" class="node-sub">DISPATCH · 2018</text>
+              <text x="560" y="446" text-anchor="middle" class="node-sub" fill="#5c6370">看板 / 排班 / 司机 App</text>
+            </g>
+            <!-- 4. 移动应用 底部 -->
+            <g class="node-core" onclick="highlightLegend(4)">
+              <rect x="300" y="460" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
+              <text x="380" y="490" text-anchor="middle" class="node-label">移动应用</text>
+              <text x="380" y="508" text-anchor="middle" class="node-sub">MOBILE · YARD</text>
+              <text x="380" y="526" text-anchor="middle" class="node-sub" fill="#5c6370">院区 / 现场 / 离线</text>
+            </g>
+            <!-- 5. 后端管理 左下 -->
+            <g class="node-core" onclick="highlightLegend(5)">
+              <rect x="120" y="380" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
+              <text x="200" y="410" text-anchor="middle" class="node-label">后端管理</text>
+              <text x="200" y="428" text-anchor="middle" class="node-sub">ADMIN · ACCOUNTING</text>
+              <text x="200" y="446" text-anchor="middle" class="node-sub" fill="#5c6370">会计 / 财务 / 配置</text>
+            </g>
+            <!-- 6. 报表 BI 左上 -->
+            <g class="node-core" onclick="highlightLegend(6)">
+              <rect x="120" y="140" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
+              <text x="200" y="170" text-anchor="middle" class="node-label">报表 / BI</text>
+              <text x="200" y="188" text-anchor="middle" class="node-sub">REPORTING · DASH</text>
+              <text x="200" y="206" text-anchor="middle" class="node-sub" fill="#5c6370">决策 / 仪表板</text>
+            </g>
+
+            <!-- 标注 -->
+            <text x="380" y="572" text-anchor="middle" class="node-sub" fill="#5c6370">虚线 = 数据回流 ·  亮线 = 实时数据脉冲</text>
+          </svg>
+        </div>
+
+        <div class="legend-col" id="legend-list">
+          <div class="legend-item" data-id="0">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#ffb347"></div>
+              <div class="legend-name">RENTALMAN CORE</div>
+            </div>
+            <div class="legend-desc">单一共享数据库 + 数十年沉淀的业务逻辑,所有点方案的唯一数据源(Source of Truth)</div>
+          </div>
+          <div class="legend-item" data-id="1">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#4d9fff"></div>
+              <div class="legend-name">客户门户 · WEB</div>
+            </div>
+            <div class="legend-desc">客户自助仪表板 + 电商 Rent Now,在线签合同、审批报价、查看发票并支付</div>
+          </div>
+          <div class="legend-item" data-id="2">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#4d9fff"></div>
+              <div class="legend-name">桌面应用 · DESKTOP</div>
+            </div>
+            <div class="legend-desc">柜台 / 内勤 / 租赁协调员使用,订单录入、设备分配、规则引擎检索</div>
+          </div>
+          <div class="legend-item" data-id="3">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#ffb347"></div>
+              <div class="legend-name">调度方案 · DISPATCH</div>
+            </div>
+            <div class="legend-desc">2018 年收购 Dispatch Solutions Inc.,独立看板/排班/地图/司机 App 模块</div>
+          </div>
+          <div class="legend-item" data-id="4">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#4d9fff"></div>
+              <div class="legend-name">移动应用 · MOBILE</div>
+            </div>
+            <div class="legend-desc">MobileLink 平台,院区出库/入库检查、司机/技工任务执行,支持离线工作</div>
+          </div>
+          <div class="legend-item" data-id="5">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#4d9fff"></div>
+              <div class="legend-name">后端管理 · ADMIN</div>
+            </div>
+            <div class="legend-desc">会计 / 财务 / 系统配置,超级用户做配置后下沉到终端用户,保证数据一致性</div>
+          </div>
+          <div class="legend-item" data-id="6">
+            <div class="legend-head">
+              <div class="legend-swatch" style="background:#4d9fff"></div>
+              <div class="legend-name">报表 BI · DASHBOARD</div>
+            </div>
+            <div class="legend-desc">SQL 型系统,执行/分支仪表板,设备 ROI 分析,跨数据源抽取</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Tab 2: 时序图 ============ -->
+    <section class="panel" id="panel-seq">
+      <div class="panel-head">
+        <div>
+          <div class="title">租赁生命周期 · <em>端到端时序泳道</em></div>
+          <div class="desc">从客户自助下单到设备回收再出租的完整流程,横跨客户、柜台、院区、调度、服务五大角色泳道,贯穿 RentalMan 各模块,数据沿合同号贯穿回流到核心库。</div>
+        </div>
+        <div class="stamp">FIG · 02 / LIFECYCLE</div>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="card-title" style="padding:18px 24px 0"><span class="dot"></span>SEQUENCE · 租赁生命周期时序</div>
+        <div class="seq-canvas">
+          <svg class="seq-svg" viewBox="0 0 1180 640" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#4d9fff"/>
+              </marker>
+              <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
+              </marker>
+            </defs>
+
+            <!-- 时间轴 -->
+            <line x1="160" y1="40" x2="1140" y2="40" stroke="#2a3142" stroke-width="1"/>
+            <g font-family="JetBrains Mono, monospace" font-size="9" fill="#5c6370">
+              <text x="200" y="28" text-anchor="middle">T0 · 下单</text>
+              <text x="380" y="28" text-anchor="middle">T1 · 处理</text>
+              <text x="560" y="28" text-anchor="middle">T2 · 出库</text>
+              <text x="740" y="28" text-anchor="middle">T3 · 配送</text>
+              <text x="920" y="28" text-anchor="middle">T4 · 在租</text>
+              <text x="1100" y="28" text-anchor="middle">T5 · 回收</text>
+            </g>
+            <!-- 时间刻度 -->
+            <g stroke="#2a3142" stroke-width="0.5">
+              <line x1="200" y1="36" x2="200" y2="44"/>
+              <line x1="380" y1="36" x2="380" y2="44"/>
+              <line x1="560" y1="36" x2="560" y2="44"/>
+              <line x1="740" y1="36" x2="740" y2="44"/>
+              <line x1="920" y1="36" x2="920" y2="44"/>
+              <line x1="1100" y1="36" x2="1100" y2="44"/>
+            </g>
+
+            <!-- 5个泳道 -->
+            <g>
+              <!-- 客户 -->
+              <rect x="20" y="70" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
+              <text x="90" y="105" text-anchor="middle" class="lane-label">客户</text>
+              <text x="90" y="125" text-anchor="middle" class="lane-sub">CUSTOMER</text>
+              <text x="90" y="142" text-anchor="middle" class="lane-sub" fill="#5c6370">Web 门户</text>
+              <line x1="160" y1="120" x2="1140" y2="120" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
+
+              <!-- 柜台 -->
+              <rect x="20" y="190" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
+              <text x="90" y="225" text-anchor="middle" class="lane-label">柜台</text>
+              <text x="90" y="245" text-anchor="middle" class="lane-sub">COUNTER</text>
+              <text x="90" y="262" text-anchor="middle" class="lane-sub" fill="#5c6370">桌面应用</text>
+              <line x1="160" y1="240" x2="1140" y2="240" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
+
+              <!-- 院区 -->
+              <rect x="20" y="310" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
+              <text x="90" y="345" text-anchor="middle" class="lane-label">院区</text>
+              <text x="90" y="365" text-anchor="middle" class="lane-sub">YARD</text>
+              <text x="90" y="382" text-anchor="middle" class="lane-sub" fill="#5c6370">移动应用</text>
+              <line x1="160" y1="360" x2="1140" y2="360" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
+
+              <!-- 调度 -->
+              <rect x="20" y="430" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
+              <text x="90" y="465" text-anchor="middle" class="lane-label">调度</text>
+              <text x="90" y="485" text-anchor="middle" class="lane-sub">DISPATCH</text>
+              <text x="90" y="502" text-anchor="middle" class="lane-sub" fill="#5c6370">调度看板</text>
+              <line x1="160" y1="480" x2="1140" y2="480" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
+
+              <!-- 服务 -->
+              <rect x="20" y="550" width="140" height="80" fill="#1c2230" stroke="#2a3142"/>
+              <text x="90" y="585" text-anchor="middle" class="lane-label">服务</text>
+              <text x="90" y="605" text-anchor="middle" class="lane-sub">SERVICE</text>
+              <text x="90" y="620" text-anchor="middle" class="lane-sub" fill="#5c6370">工单/技工</text>
+              <line x1="160" y1="590" x2="1140" y2="590" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
+            </g>
+
+            <!-- 阶段块 -->
+            <!-- T0: 客户下单 -->
+            <g>
+              <rect x="170" y="92" width="180" height="56" fill="#252b3a" stroke="#ffb347" stroke-width="1"/>
+              <text x="260" y="115" text-anchor="middle" class="phase-box" fill="#e6edf3">① Rent Now 下单</text>
+              <text x="260" y="133" text-anchor="middle" class="phase-detail">选品 · 加购物车 · 上传 PO</text>
+              <text x="260" y="145" text-anchor="middle" class="phase-detail">触发预约到柜台</text>
+            </g>
+            <!-- T1: 柜台处理 -->
+            <g>
+              <rect x="350" y="212" width="180" height="56" fill="#252b3a" stroke="#4d9fff" stroke-width="1"/>
+              <text x="440" y="235" text-anchor="middle" class="phase-box" fill="#e6edf3">② 订单处理 · 设备分配</text>
+              <text x="440" y="253" text-anchor="middle" class="phase-detail">规则引擎 · Top5 推荐</text>
+              <text x="440" y="265" text-anchor="middle" class="phase-detail">绿图标自动选最优 · 转合同</text>
+            </g>
+            <!-- T2: 院区出库 -->
+            <g>
+              <rect x="530" y="332" width="180" height="56" fill="#252b3a" stroke="#4d9fff" stroke-width="1"/>
+              <text x="620" y="355" text-anchor="middle" class="phase-box" fill="#e6edf3">③ 出库检查 · MobileLink</text>
+              <text x="620" y="373" text-anchor="middle" class="phase-detail">状态报告 + 4 角照片</text>
+              <text x="620" y="385" text-anchor="middle" class="phase-detail">时间戳 + 地理位置存证</text>
+            </g>
+            <!-- T3: 调度配送 -->
+            <g>
+              <rect x="710" y="452" width="180" height="56" fill="#252b3a" stroke="#ffb347" stroke-width="1"/>
+              <text x="800" y="475" text-anchor="middle" class="phase-box" fill="#e6edf3">④ 调度 · 拖放给司机</text>
+              <text x="800" y="493" text-anchor="middle" class="phase-detail">看板拖放 · 卡车/拖车分配</text>
+              <text x="800" y="505" text-anchor="middle" class="phase-detail">司机 App 接单 · 在途/到场</text>
+            </g>
+            <!-- T4: 在租 -->
+            <g>
+              <rect x="890" y="92" width="180" height="56" fill="#252b3a" stroke="#4ade80" stroke-width="1"/>
+              <text x="980" y="115" text-anchor="middle" class="phase-box" fill="#e6edf3">⑤ 在租 · 计费循环</text>
+              <text x="980" y="133" text-anchor="middle" class="phase-detail">日/周/月费率 · 自动开票</text>
+              <text x="980" y="145" text-anchor="middle" class="phase-detail">telematics 实时机时回传</text>
+            </g>
+            <!-- T5: 回收 -->
+            <g>
+              <rect x="1070" y="332" width="70" height="56" fill="#252b3a" stroke="#ffb347" stroke-width="1"/>
+              <text x="1105" y="355" text-anchor="middle" class="phase-box" fill="#e6edf3">⑥ 回收</text>
+              <text x="1105" y="372" text-anchor="middle" class="phase-detail">同 App 入库</text>
+              <text x="1105" y="384" text-anchor="middle" class="phase-detail">损损即建工单</text>
+            </g>
+            <!-- 服务介入(在租期间) -->
+            <g>
+              <rect x="890" y="562" width="180" height="48" fill="#252b3a" stroke="#ff5c5c" stroke-width="1"/>
+              <text x="980" y="582" text-anchor="middle" class="phase-box" fill="#e6edf3">⑦ 服务介入 · 工单</text>
+              <text x="980" y="600" text-anchor="middle" class="phase-detail">自动严重度评级 · 技工 App</text>
+            </g>
+
+            <!-- 跨泳道箭头(数据回流) -->
+            <!-- 客户 → 柜台 (斜线) -->
+            <path d="M 260,148 L 440,212" stroke="#4d9fff" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
+            <text x="355" y="176" class="phase-detail" fill="#4d9fff">预约</text>
+            <!-- 柜台 → 院区 -->
+            <path d="M 530,268 L 590,332" stroke="#4d9fff" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+            <text x="500" y="312" class="phase-detail" fill="#4d9fff">合同号</text>
+            <!-- 院区 → 调度 -->
+            <path d="M 710,388 L 760,452" stroke="#4d9fff" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+            <text x="680" y="430" class="phase-detail" fill="#4d9fff">就绪</text>
+            <!-- 调度 → 客户(送达) -->
+            <path d="M 890,452 Q 940,300 940,148" stroke="#ffb347" stroke-width="1.5" fill="none" marker-end="url(#arrAmber)" stroke-dasharray="5 4"/>
+            <text x="945" y="300" class="phase-detail" fill="#ffb347">送达签收</text>
+            <!-- 客户 → 院区(回收通知) -->
+            <path d="M 1070,120 Q 1140,220 1140,332" stroke="#ffb347" stroke-width="1.5" fill="none" marker-end="url(#arrAmber)" stroke-dasharray="5 4"/>
+            <!-- 在租 → 服务(故障) -->
+            <path d="M 980,148 Q 980,400 980,562" stroke="#ff5c5c" stroke-width="1.5" fill="none" marker-end="url(#arr)" stroke-dasharray="3 3"/>
+            <text x="990" y="380" class="phase-detail" fill="#ff5c5c">故障</text>
+            <!-- 服务 → 柜台(计费) -->
+            <path d="M 890,586 Q 600,580 440,268" stroke="#4d9fff" stroke-width="1" fill="none" marker-end="url(#arr)" stroke-dasharray="2 4" opacity="0.5"/>
+            <text x="600" y="560" class="phase-detail" fill="#4d9fff" opacity="0.7">维修工单 → 计费</text>
+
+            <!-- 核心回流标识 -->
+            <g opacity="0.4">
+              <text x="580" y="635" text-anchor="middle" class="phase-detail" fill="#ffb347">所有阶段数据 · 通过合同号贯穿 · 回流 RENTALMAN CORE</text>
+            </g>
+          </svg>
+        </div>
+        <div class="seq-legend" style="padding:0 24px 20px">
+          <div><div class="sq" style="background:#ffb347"></div>客户/调度 触发动作</div>
+          <div><div class="sq" style="background:#4d9fff"></div>柜台/院区 执行动作</div>
+          <div><div class="sq" style="background:#4ade80"></div>在租 计费循环</div>
+          <div><div class="sq" style="background:#ff5c5c"></div>服务 故障介入</div>
+          <div><div class="sq" style="background:transparent;border:1px dashed #4d9fff"></div>跨泳道数据流</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Tab 3: 调度深度 ============ -->
+    <section class="panel" id="panel-disp">
+      <div class="panel-head">
+        <div>
+          <div class="title">调度模块深度 · <em>DISPATCH DEEP DIVE</em></div>
+          <div class="desc">2018 年收购 Dispatch Solutions Inc. 后独立成型的调度方案,涵盖看板排程、状态机、司机 App 全流程,核心目标是最大化设备利用率(uptime),快速回收再出租。</div>
+        </div>
+        <div class="stamp">FIG · 03 / DISPATCH</div>
+      </div>
+
+      <!-- 调度看板 -->
+      <div class="card">
+        <div class="card-title"><span class="dot"></span>DISPATCH BOARD · 调度看板</div>
+        <div class="kanban" id="kanban">
+          <div class="kcol" data-col="pending">
+            <div class="kcol-head">待调度 · PENDING <span class="count">3</span></div>
+            <div class="kcard yellow">
+              <span class="kcard-tag">URGENT</span>
+              <div class="kcard-id">CONTRACT · 76016</div>
+              <div class="kcard-eq">Scissor Lift · 26ft</div>
+              <div class="kcard-meta"><span>DMO · 12mi</span><span>Pickup</span></div>
+            </div>
+            <div class="kcard yellow">
+              <div class="kcard-id">CONTRACT · 76022</div>
+              <div class="kcard-eq">Generator · 50kW</div>
+              <div class="kcard-meta"><span>EX8 · 28mi</span><span>Delivery</span></div>
+            </div>
+            <div class="kcard yellow">
+              <div class="kcard-id">CONTRACT · 76031</div>
+              <div class="kcard-eq">Excavator · CAT 320</div>
+              <div class="kcard-meta"><span>049 · 18mi</span><span>Delivery</span></div>
+            </div>
+          </div>
+          <div class="kcol" data-col="dispatched">
+            <div class="kcol-head">已调度 · DISPATCHED <span class="count">2</span></div>
+            <div class="kcard blue">
+              <div class="kcard-id">CONTRACT · 76015</div>
+              <div class="kcard-eq">Scissor Lift · 26ft</div>
+              <div class="kcard-meta"><span>Steve · Truck#08</span><span>9:30 AM</span></div>
+            </div>
+            <div class="kcard blue">
+              <div class="kcard-id">CONTRACT · 76028</div>
+              <div class="kcard-eq">Air Compressor</div>
+              <div class="kcard-meta"><span>Kenny · Truck#12</span><span>10:15 AM</span></div>
+            </div>
+          </div>
+          <div class="kcol" data-col="transit">
+            <div class="kcol-head">运输中 · IN TRANSIT <span class="count">2</span></div>
+            <div class="kcard blue">
+              <div class="kcard-id">CONTRACT · 76009</div>
+              <div class="kcard-eq">Forklift · 5000lb</div>
+              <div class="kcard-meta"><span>Steve · 在途</span><span>ETA 11:00</span></div>
+            </div>
+            <div class="kcard blue">
+              <div class="kcard-id">CONTRACT · 76011</div>
+              <div class="kcard-eq">Boom Lift · 40ft</div>
+              <div class="kcard-meta"><span>Mark · 在途</span><span>ETA 11:30</span></div>
+            </div>
+          </div>
+          <div class="kcol" data-col="done">
+            <div class="kcol-head">已送达 · DELIVERED <span class="count">2</span></div>
+            <div class="kcard green">
+              <div class="kcard-id">CONTRACT · 76002</div>
+              <div class="kcard-eq">Bulldozer · D6</div>
+              <div class="kcard-meta"><span>Steve · 已签收</span><span>9:05 AM</span></div>
+            </div>
+            <div class="kcard green">
+              <div class="kcard-id">CONTRACT · 76005</div>
+              <div class="kcard-eq">Light Tower</div>
+              <div class="kcard-meta"><span>Kenny · 已签收</span><span>9:20 AM</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 状态机 + 司机App -->
+      <div class="disp-grid" style="margin-top:24px">
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>STATE MACHINE · 调度状态机</div>
+          <svg class="sm-svg" viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="smArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#4d9fff"/>
+              </marker>
+              <marker id="smArrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
+              </marker>
+            </defs>
+
+            <!-- 状态节点 -->
+            <!-- 待调度 -->
+            <g>
+              <rect x="20" y="50" width="120" height="60" fill="#252b3a" stroke="#ffcc4d" stroke-width="1.5"/>
+              <text x="80" y="80" text-anchor="middle" class="sm-state">待调度</text>
+              <text x="80" y="98" text-anchor="middle" class="sm-sub">PENDING</text>
+            </g>
+            <!-- 已调度 -->
+            <g>
+              <rect x="220" y="50" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
+              <text x="280" y="80" text-anchor="middle" class="sm-state">已调度</text>
+              <text x="280" y="98" text-anchor="middle" class="sm-sub">DISPATCHED</text>
+            </g>
+            <!-- 在途取货 -->
+            <g>
+              <rect x="420" y="50" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
+              <text x="480" y="80" text-anchor="middle" class="sm-state">在途取货</text>
+              <text x="480" y="98" text-anchor="middle" class="sm-sub">ENROUTE PICK</text>
+            </g>
+            <!-- 已到分支 -->
+            <g>
+              <rect x="420" y="160" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
+              <text x="480" y="190" text-anchor="middle" class="sm-state">到分支</text>
+              <text x="480" y="208" text-anchor="middle" class="sm-sub">ON SITE · BRANCH</text>
+            </g>
+            <!-- 在途送达 -->
+            <g>
+              <rect x="220" y="160" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
+              <text x="280" y="190" text-anchor="middle" class="sm-state">在途送达</text>
+              <text x="280" y="208" text-anchor="middle" class="sm-sub">ENROUTE DELIVER</text>
+            </g>
+            <!-- 已到现场 -->
+            <g>
+              <rect x="20" y="160" width="120" height="60" fill="#252b3a" stroke="#4ade80" stroke-width="1.5"/>
+              <text x="80" y="190" text-anchor="middle" class="sm-state">到现场</text>
+              <text x="80" y="208" text-anchor="middle" class="sm-sub">ON SITE · CUSTOMER</text>
+            </g>
+            <!-- 已送达 -->
+            <g>
+              <rect x="20" y="270" width="120" height="60" fill="#252b3a" stroke="#4ade80" stroke-width="1.5"/>
+              <text x="80" y="300" text-anchor="middle" class="sm-state">已送达</text>
+              <text x="80" y="318" text-anchor="middle" class="sm-sub">DELIVERED</text>
+            </g>
+            <!-- 异常 -->
+            <g>
+              <rect x="220" y="270" width="120" height="60" fill="#252b3a" stroke="#ff5c5c" stroke-width="1.5"/>
+              <text x="280" y="300" text-anchor="middle" class="sm-state">异常/改派</text>
+              <text x="280" y="318" text-anchor="middle" class="sm-sub">EXCEPTION</text>
+            </g>
+
+            <!-- 状态转移箭头 -->
+            <!-- 待调度 → 已调度 (拖放) -->
+            <path class="sm-arrow" d="M 140,80 L 220,80" marker-end="url(#smArrow)"/>
+            <text x="180" y="74" text-anchor="middle" class="sm-sub" fill="#4d9fff">拖放</text>
+            <!-- 已调度 → 在途取货 (司机接单) -->
+            <path class="sm-arrow auto" d="M 340,80 L 420,80" marker-end="url(#smArrow)"/>
+            <text x="380" y="74" text-anchor="middle" class="sm-sub" fill="#4d9fff">接单</text>
+            <!-- 在途取货 → 到分支 -->
+            <path class="sm-arrow auto" d="M 480,110 L 480,160" marker-end="url(#smArrow)"/>
+            <text x="500" y="138" class="sm-sub" fill="#4d9fff">到达</text>
+            <!-- 到分支 → 在途送达 -->
+            <path class="sm-arrow auto" d="M 420,190 L 340,190" marker-end="url(#smArrow)"/>
+            <text x="380" y="184" text-anchor="middle" class="sm-sub" fill="#4d9fff">装车出发</text>
+            <!-- 在途送达 → 到现场 -->
+            <path class="sm-arrow auto" d="M 220,190 L 140,190" marker-end="url(#smArrow)"/>
+            <text x="180" y="184" text-anchor="middle" class="sm-sub" fill="#4d9fff">到达</text>
+            <!-- 到现场 → 已送达 (签收) -->
+            <path class="sm-arrow" d="M 80,220 L 80,270" marker-end="url(#smArrowAmber)" stroke="#ffb347"/>
+            <text x="100" y="248" class="sm-sub" fill="#ffb347">签收</text>
+            <!-- 任意状态 → 异常 -->
+            <path class="sm-arrow" d="M 280,220 L 280,270" stroke="#ff5c5c" stroke-dasharray="3 3" marker-end="url(#smArrow)"/>
+            <text x="298" y="250" class="sm-sub" fill="#ff5c5c">改派/损坏</text>
+            <!-- 异常 → 待调度 (回流) -->
+            <path class="sm-arrow" d="M 220,300 Q 100,300 80,110" stroke="#ff5c5c" stroke-dasharray="2 4" marker-end="url(#smArrow)" opacity="0.6"/>
+            <text x="140" y="270" class="sm-sub" fill="#ff5c5c">重新调度</text>
+
+            <!-- 标识:虚线=自动 -->
+            <text x="380" y="335" text-anchor="middle" class="sm-sub" fill="#5c6370">虚线 = 司机 App 自动触发 ·  实线 = 调度员手动操作</text>
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>DRIVER APP · 司机应用流程</div>
+          <div class="app-flow">
+            <div class="app-step">
+              <div class="num">STEP 01</div>
+              <div class="nm">任务通知</div>
+              <div class="ds">My Tasks 收到推送,展示取送地点、卡车号、合同号</div>
+            </div>
+            <div class="app-step">
+              <div class="num">STEP 02</div>
+              <div class="nm">在途</div>
+              <div class="ds">点击 In Route,状态实时回传调度看板</div>
+            </div>
+            <div class="app-step">
+              <div class="num">STEP 03</div>
+              <div class="nm">到场</div>
+              <div class="ds">On Site 触发 Smart Sheets,带必填项红点提示</div>
+            </div>
+            <div class="app-step">
+              <div class="num">STEP 04</div>
+              <div class="nm">拍照取证</div>
+              <div class="ds">现场照片、损坏照片,带时间+地理戳</div>
+            </div>
+            <div class="app-step">
+              <div class="num">STEP 05</div>
+              <div class="nm">签名提交</div>
+              <div class="ds">客户电子签名,提交完成取送,离线可缓存</div>
+            </div>
+          </div>
+          <div style="margin-top:18px;padding:14px;background:var(--bg-elev-2);border-left:2px solid var(--accent-amber)">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-amber);letter-spacing:1.5px;margin-bottom:6px">REMARK · 关键能力</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.6">同一 App 兼容司机与移动技工;离线工作 + 联网自动同步;Smart Sheets 必填项可配置,保证证据链完整。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三大特性 -->
+      <div class="card" style="margin-top:24px">
+        <div class="card-title"><span class="dot"></span>KEY CAPABILITIES · 三大核心能力</div>
+        <div class="feat-grid">
+          <div class="feat">
+            <div class="ft-h">利用率优先</div>
+            <ul>
+              <li>设备闲置即损失,以 uptime 为核心 KPI</li>
+              <li>地图视图定位闲置设备与司机路径</li>
+              <li>顺路附加任务,降低空驶</li>
+              <li>回收即建工单,快速翻新再出租</li>
+            </ul>
+          </div>
+          <div class="feat">
+            <div class="ft-h">多视图排程</div>
+            <ul>
+              <li>日 / 3 天 / 周 / 月多维度排班</li>
+              <li>休假/可用状态可视化</li>
+              <li>按分支或全司机筛选</li>
+              <li>预调度下周配送(暂不通知司机)</li>
+            </ul>
+          </div>
+          <div class="feat">
+            <div class="ft-h">第三方物流</div>
+            <ul>
+              <li>第三方司机可设为系统用户跟踪</li>
+              <li>URL 链接发送路线到外部公司</li>
+              <li>系统计算路线距离核对附加费</li>
+              <li>9 月试点 AI 自动调度(历史路线学习)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <div><span class="blink"></span>RENDERED · LOCAL SVG vector · interactive tabs</div>
+  <div>RentalMan Visualization · 基于演示纪要整理 · 2026-09-01</div>
+</footer>
+
+<script>
+  // Tab 切换
+  const tabs = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      tabs.forEach(b => b.classList.toggle('active', b === btn));
+      panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
+      // 切换时重启动画
+      const active = document.getElementById('panel-' + target);
+      active.style.animation = 'none';
+      void active.offsetWidth;
+      active.style.animation = '';
+    });
+  });
+
+  // 架构图节点 ↔ 图例联动
+  const legendItems = document.querySelectorAll('.legend-item');
+  function highlightLegend(id){
+    legendItems.forEach(li => li.classList.toggle('hot', li.dataset.id == id));
+    setTimeout(() => legendItems.forEach(li => li.classList.remove('hot')), 2000);
+  }
+  legendItems.forEach(li => {
+    li.addEventListener('click', () => highlightLegend(li.dataset.id));
+  });
+
+  // 看板卡片点击高亮 + 简易交互
+  const cards = document.querySelectorAll('.kcard');
+  cards.forEach(c => {
+    c.addEventListener('click', () => {
+      cards.forEach(x => x.style.boxShadow = '');
+      c.style.boxShadow = '0 0 0 2px var(--accent-amber)';
+      setTimeout(() => c.style.boxShadow = '', 1800);
+    });
+  });
+
+  // 自动循环演示:每隔几秒在状态机上脉冲一次
+  // (CSS 已有 dashflow 动画,无需额外 JS)
+</script>
+</body>
+</html>
