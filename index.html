@@ -1,1119 +1,2608 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RentalMan 系统可视化 · 工业精密图谱</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCO · 资产出海</title>
 <style>
   :root{
-    --bg-base:#0a0e14;
-    --bg-elev-1:#131720;
-    --bg-elev-2:#1c2230;
-    --bg-elev-3:#252b3a;
-    --border-line:#2a3142;
-    --border-soft:#1f2533;
-    --text-primary:#e6edf3;
-    --text-muted:#8b949e;
-    --text-dim:#5c6370;
-    --accent-amber:#ffb347;
-    --accent-amber-bright:#ffc857;
-    --accent-amber-glow:rgba(255,179,71,0.18);
-    --accent-steel:#4d9fff;
-    --accent-steel-bright:#6db5ff;
-    --accent-steel-glow:rgba(77,159,255,0.18);
-    --status-red:#ff5c5c;
-    --status-yellow:#ffcc4d;
-    --status-blue:#4d9fff;
-    --status-green:#4ade80;
-    --grid-line:rgba(255,255,255,0.025);
+    --bg:#f5f7fa; --surface:#ffffff; --surface2:#f8fafc;
+    --brand:#1f5fd6; --brand-weak:#eaf1fd; --brand-deep:#164aa8;
+    --ink:#1b2330; --sub:#5f6b7a; --line:#e4e8ef;
+    --sa:#0e8a6a; --sa-weak:#e6f5f0;
+    --hk:#b06a12; --hk-weak:#fdf2e2;
+    --cn:#1f5fd6; --cn-weak:#eaf1fd;
+    --success:#16a34a; --success-weak:#e7f6ec;
+    --warning:#d97706; --warning-weak:#fdf3e3;
+    --danger:#dc2626; --danger-weak:#fdeaea;
+    --sm:6px; --md:10px; --lg:16px;
+    --sh-card:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.05);
+    --sh-pop:0 12px 40px rgba(16,24,40,.16);
+    --fast:140ms cubic-bezier(.4,0,.2,1); --base:240ms cubic-bezier(.4,0,.2,1);
+    --sans:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    --mono:"SF Mono","Cascadia Code",Consolas,monospace;
   }
-  *{margin:0;padding:0;box-sizing:border-box}
+  *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{
-    font-family:'Manrope',sans-serif;
-    background:var(--bg-base);
-    color:var(--text-primary);
-    overflow-x:hidden;
-    position:relative;
-  }
-  /* 工业网格背景 */
-  body::before{
-    content:"";
-    position:fixed;
-    inset:0;
-    background-image:
-      linear-gradient(var(--grid-line) 1px,transparent 1px),
-      linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
-    background-size:48px 48px;
-    pointer-events:none;
-    z-index:0;
-  }
-  body::after{
-    content:"";
-    position:fixed;
-    inset:0;
-    background:
-      radial-gradient(ellipse 80% 50% at 20% 0%,rgba(255,179,71,0.06),transparent),
-      radial-gradient(ellipse 60% 50% at 90% 100%,rgba(77,159,255,0.06),transparent);
-    pointer-events:none;
-    z-index:0;
-  }
-  /* 噪点纹理 */
-  .grain{
-    position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0.04;
-    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  svg{display:block}
+  .app{display:flex;height:100vh;overflow:hidden}
 
-  /* === 顶部栏 === */
-  header{
-    position:relative;z-index:5;
-    padding:28px 40px 20px;
-    border-bottom:1px solid var(--border-line);
-    background:linear-gradient(180deg,rgba(19,23,32,0.6),transparent);
-    backdrop-filter:blur(8px);
-  }
-  .brand-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
-  .brand-mark{
-    display:flex;align-items:center;gap:18px;
-  }
-  .logo-glyph{
-    width:54px;height:54px;
-    border:1.5px solid var(--accent-amber);
-    background:linear-gradient(135deg,rgba(255,179,71,0.12),transparent);
-    display:grid;place-items:center;
-    transform:rotate(45deg);
-    position:relative;
-  }
-  .logo-glyph::before{
-    content:"";position:absolute;inset:6px;
-    border:1px solid var(--accent-amber-bright);
-    opacity:0.5;
-  }
-  .logo-glyph span{
-    transform:rotate(-45deg);
-    font-family:'Bebas Neue',sans-serif;
-    color:var(--accent-amber-bright);
-    font-size:22px;letter-spacing:1px;
-  }
-  .brand-text h1{
-    font-family:'Bebas Neue',sans-serif;
-    font-size:42px;letter-spacing:2px;
-    line-height:1;
-    background:linear-gradient(90deg,var(--text-primary) 0%,var(--accent-amber-bright) 100%);
-    -webkit-background-clip:text;background-clip:text;
-    -webkit-text-fill-color:transparent;
-  }
-  .brand-text .sub{
-    font-family:'JetBrains Mono',monospace;
-    font-size:11px;color:var(--text-muted);
-    letter-spacing:3px;text-transform:uppercase;
-    margin-top:6px;
-  }
-  .meta-cluster{
-    display:flex;gap:32px;flex-wrap:wrap;
-    font-family:'JetBrains Mono',monospace;
-    font-size:11px;
-  }
-  .meta-item{display:flex;flex-direction:column;gap:4px}
-  .meta-item .k{color:var(--text-dim);text-transform:uppercase;letter-spacing:1.5px;font-size:9px}
-  .meta-item .v{color:var(--accent-amber);font-weight:500}
+  /* sidebar */
+  .side{width:232px;flex:none;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:10px;padding:20px 20px 18px}
+  .brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2f7de0,#1f5fd6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.02em}
+  .brand .txt b{display:block;font-size:14px;font-weight:650;letter-spacing:.01em}
+  .brand .txt span{display:block;font-size:11px;color:var(--sub)}
+  .nav{padding:6px 12px;overflow-y:auto;flex:1}
+  .nav .grp{font-size:11px;color:var(--sub);font-weight:600;letter-spacing:.08em;padding:14px 10px 6px}
+  .nav-item{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:8px;color:var(--sub);font-size:14px;font-weight:500;transition:var(--fast);margin-bottom:2px;width:100%;text-align:left}
+  .nav-item:hover{background:var(--bg);color:var(--ink)}
+  .nav-item.on{background:var(--brand-weak);color:var(--brand);font-weight:600}
+  .nav-item .ic{width:18px;height:18px;flex:none}
+  .nav-item .badge{margin-left:auto;font-size:11px;font-weight:600;background:var(--brand);color:#fff;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .nav-parent{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--ink);font-size:13px;font-weight:650;margin-top:10px;width:100%;text-align:left;transition:var(--fast);letter-spacing:.01em}
+  .nav-parent:hover{background:var(--bg)}
+  .nav-parent .ic{width:17px;height:17px;flex:none;color:var(--sub)}
+  .nav-parent .chev{margin-left:auto;width:14px;height:14px;color:var(--sub);transition:var(--fast)}
+  .nav-parent.closed .chev{transform:rotate(-90deg)}
+  .nav-children{overflow:hidden;transition:var(--base)}
+  .nav-children.hide{display:none}
+  .nav-item.sub{padding-left:34px;height:36px;font-size:13px;position:relative}
+  .nav-item.sub::before{content:"";position:absolute;left:22px;top:50%;width:4px;height:4px;border-radius:50%;background:#c3cbd6}
+  .nav-item.sub.on::before{background:var(--brand)}
+  .side .foot{padding:14px 20px;border-top:1px solid var(--line);font-size:11.5px;color:var(--sub);line-height:1.5}
 
-  /* === 主体 === */
-  .layout{
-    position:relative;z-index:2;
-    display:grid;
-    grid-template-columns:240px 1fr;
-    min-height:calc(100vh - 130px);
-  }
-  /* 侧边导航 */
-  nav.tabs{
-    border-right:1px solid var(--border-line);
-    padding:32px 20px;
-    background:rgba(19,23,32,0.4);
-    backdrop-filter:blur(6px);
-  }
-  .nav-label{
-    font-family:'JetBrains Mono',monospace;
-    font-size:10px;letter-spacing:2px;
-    color:var(--text-dim);text-transform:uppercase;
-    margin-bottom:18px;
-    display:flex;align-items:center;gap:8px;
-  }
-  .nav-label::before{content:"";width:18px;height:1px;background:var(--accent-amber)}
-  .tab-btn{
-    width:100%;text-align:left;
-    background:transparent;border:none;color:var(--text-muted);
-    padding:14px 16px;cursor:pointer;
-    font-family:'Manrope',sans-serif;font-size:14px;font-weight:500;
-    border-left:2px solid transparent;
-    transition:all 0.25s ease;
-    display:flex;flex-direction:column;gap:4px;
-    margin-bottom:4px;position:relative;
-  }
-  .tab-btn .idx{
-    font-family:'JetBrains Mono',monospace;
-    font-size:9px;color:var(--text-dim);letter-spacing:1px;
-  }
-  .tab-btn:hover{
-    background:rgba(255,179,71,0.05);
-    color:var(--text-primary);
-  }
-  .tab-btn.active{
-    background:linear-gradient(90deg,rgba(255,179,71,0.12),transparent);
-    color:var(--accent-amber-bright);
-    border-left-color:var(--accent-amber);
-  }
-  .tab-btn.active .idx{color:var(--accent-amber)}
+  /* main */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .top{height:64px;flex:none;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 26px;gap:16px}
+  .top .crumb{font-size:12px;color:var(--sub)}
+  .top .crumb b{color:var(--ink);font-weight:600}
+  .top .title{font-size:17px;font-weight:650;letter-spacing:.01em}
+  .top .spacer{flex:1}
 
-  .nav-foot{
-    margin-top:auto;padding-top:32px;
-    border-top:1px solid var(--border-soft);
-    font-family:'JetBrains Mono',monospace;
-    font-size:9px;color:var(--text-dim);
-    line-height:1.7;
-  }
+  /* account switcher */
+  .acct{position:relative}
+  .acct-btn{display:flex;align-items:center;gap:9px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);transition:var(--fast);font-size:13px;font-weight:600}
+  .acct-btn:hover{border-color:#cbd5e1;background:var(--surface2)}
+  .acct-dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .acct-btn .chev{width:14px;height:14px;color:var(--sub);transition:var(--fast)}
+  .acct.open .chev{transform:rotate(180deg)}
+  .acct-menu{position:absolute;right:0;top:44px;width:248px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-pop);padding:8px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:var(--base);z-index:60}
+  .acct.open .acct-menu{opacity:1;visibility:visible;transform:translateY(0)}
+  .acct-menu .h{font-size:11px;color:var(--sub);font-weight:600;padding:6px 10px 8px;letter-spacing:.05em}
+  .acct-opt{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;width:100%;text-align:left;transition:var(--fast)}
+  .acct-opt:hover{background:var(--bg)}
+  .acct-opt .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .acct-opt .nm{font-size:13.5px;font-weight:600}
+  .acct-opt .co{font-size:11.5px;color:var(--sub)}
+  .acct-opt .ck{margin-left:auto;width:16px;height:16px;color:var(--brand);opacity:0}
+  .acct-opt.on .ck{opacity:1}
+  .acct-opt.on{background:var(--brand-weak)}
+  .user{display:flex;align-items:center;gap:9px;padding-left:16px;border-left:1px solid var(--line)}
+  .user .av{width:32px;height:32px;border-radius:50%;background:#e8eef8;color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px}
+  .user .un{font-size:13px;font-weight:600}
+  .user .ur{font-size:11px;color:var(--sub)}
 
-  /* 主内容 */
-  main.stage{
-    padding:32px 40px 60px;
-    overflow:hidden;
-  }
-  .panel{display:none;animation:fadeUp 0.5s ease}
-  .panel.active{display:block}
-  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  /* content */
+  .content{flex:1;overflow-y:auto;padding:24px 28px 50px}
+  .pagewrap{width:100%;margin:0 auto;animation:fade .24s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-  .panel-head{
-    display:flex;justify-content:space-between;align-items:flex-end;
-    margin-bottom:28px;padding-bottom:18px;
-    border-bottom:1px solid var(--border-line);
-    gap:24px;flex-wrap:wrap;
-  }
-  .panel-head .title{
-    font-family:'Bebas Neue',sans-serif;
-    font-size:32px;letter-spacing:1.5px;
-    color:var(--text-primary);
-  }
-  .panel-head .title em{color:var(--accent-amber-bright);font-style:normal}
-  .panel-head .desc{
-    font-size:13px;color:var(--text-muted);
-    max-width:540px;line-height:1.6;
-  }
-  .panel-head .stamp{
-    font-family:'JetBrains Mono',monospace;
-    font-size:10px;color:var(--text-dim);
-    padding:6px 12px;border:1px solid var(--border-line);
-    letter-spacing:1.5px;
-  }
+  .pagehead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap}
+  .pagehead h1{font-size:22px;font-weight:700;letter-spacing:.01em}
+  .pagehead p{font-size:13px;color:var(--sub);margin-top:4px}
 
-  /* === 卡片通用 === */
-  .card{
-    background:linear-gradient(180deg,var(--bg-elev-1),var(--bg-elev-2));
-    border:1px solid var(--border-line);
-    padding:24px;position:relative;
-  }
-  .card::before{
-    content:"";position:absolute;top:-1px;left:-1px;
-    width:14px;height:14px;
-    border-top:1.5px solid var(--accent-amber);
-    border-left:1.5px solid var(--accent-amber);
-  }
-  .card-title{
-    font-family:'JetBrains Mono',monospace;
-    font-size:11px;letter-spacing:2px;
-    color:var(--accent-amber);text-transform:uppercase;
-    margin-bottom:16px;
-    display:flex;align-items:center;gap:10px;
-  }
-  .card-title .dot{width:6px;height:6px;background:var(--accent-amber);border-radius:50%;box-shadow:0 0 8px var(--accent-amber)}
+  /* buttons */
+  .btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:9px;font-size:13.5px;font-weight:600;transition:var(--fast);border:1px solid transparent}
+  .btn svg{width:15px;height:15px}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:var(--brand-deep)}
+  .btn-primary:active{transform:translateY(1px)}
+  .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{background:var(--surface2);border-color:#cbd5e1}
+  .btn-sm{height:30px;padding:0 11px;font-size:12.5px;border-radius:7px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
 
-  /* === 架构图 === */
-  .arch-wrap{
-    display:grid;grid-template-columns:1fr 320px;gap:24px;
-  }
-  .arch-canvas{
-    background:linear-gradient(180deg,var(--bg-elev-1),var(--bg-elev-2));
-    border:1px solid var(--border-line);
-    padding:24px;position:relative;overflow:hidden;
-    min-height:580px;
-  }
-  .arch-canvas::after{
-    content:"";position:absolute;inset:0;
-    background:
-      radial-gradient(circle at 50% 50%,rgba(255,179,71,0.06),transparent 60%);
-    pointer-events:none;
-  }
-  .arch-svg{width:100%;height:590px;display:block;position:relative;z-index:2}
+  /* stat cards */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--md);padding:18px;box-shadow:var(--sh-card);transition:var(--fast)}
+  .stat:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(16,24,40,.09)}
+  .stat .lbl{font-size:12.5px;color:var(--sub);display:flex;align-items:center;gap:7px}
+  .stat .lbl svg{width:15px;height:15px;color:var(--sub)}
+  .stat .val{font-size:27px;font-weight:700;margin-top:8px;letter-spacing:.01em;font-family:var(--mono)}
+  .stat .sub{font-size:12px;color:var(--sub);margin-top:2px}
+  .stat .sub b{color:var(--success);font-weight:600}
 
-  .legend-col{display:flex;flex-direction:column;gap:16px}
-  .legend-item{
-    border:1px solid var(--border-line);
-    padding:16px 18px;
-    background:var(--bg-elev-1);
-    cursor:pointer;transition:all 0.25s;
-    position:relative;
-  }
-  .legend-item:hover{border-color:var(--accent-amber);transform:translateX(4px)}
-  .legend-item.hot{border-color:var(--accent-amber);background:linear-gradient(90deg,rgba(255,179,71,0.08),transparent)}
-  .legend-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-  .legend-swatch{width:10px;height:10px;flex-shrink:0}
-  .legend-name{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-primary);font-weight:500}
-  .legend-desc{font-size:11px;color:var(--text-muted);line-height:1.5}
+  /* card */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--md);box-shadow:var(--sh-card);margin-bottom:18px;overflow:hidden}
+  .card .ch{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);gap:12px}
+  .card .ch h2{font-size:15px;font-weight:650}
+  .card .ch .hint{font-size:12px;color:var(--sub)}
+  .card .cb{padding:0}
 
-  /* SVG 节点样式 */
-  .node-core{cursor:pointer}
-  .node-core rect{transition:all 0.3s}
-  .node-core:hover rect{filter:brightness(1.2)}
-  .node-label{font-family:'Manrope',sans-serif;font-size:13px;font-weight:600;fill:var(--text-primary)}
-  .node-sub{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted);letter-spacing:1px}
-  .core-title{font-family:'Bebas Neue',sans-serif;font-size:24px;fill:var(--accent-amber-bright);letter-spacing:2px}
-  .core-sub{font-family:'JetBrains Mono',monospace;font-size:10px;fill:var(--text-muted);letter-spacing:2px}
-  .flow-line{
-    stroke:var(--accent-amber);
-    stroke-width:1.2;
-    fill:none;
-    stroke-dasharray:5 5;
-    opacity:0.4;
-  }
-  .flow-pulse{
-    stroke:var(--accent-amber-bright);
-    stroke-width:2;
-    fill:none;
-    stroke-dasharray:8 80;
-    animation:dashflow 3s linear infinite;
-    filter:drop-shadow(0 0 4px var(--accent-amber));
-  }
-  @keyframes dashflow{to{stroke-dashoffset:-88}}
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  thead th{background:var(--surface2);text-align:left;font-weight:600;color:var(--sub);font-size:12px;padding:11px 20px;letter-spacing:.02em;white-space:nowrap;border-bottom:1px solid var(--line)}
+  tbody td{padding:13px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr{transition:var(--fast);cursor:pointer}
+  tbody tr:hover{background:var(--surface2)}
+  tbody tr:last-child td{border-bottom:none}
+  .mono{font-family:var(--mono);font-size:12.5px;color:var(--ink);letter-spacing:-.01em}
+  .cell-sub{font-size:11.5px;color:var(--sub);margin-top:1px}
+  .rowact{color:var(--brand);font-weight:600;font-size:12.5px;white-space:nowrap}
 
-  .ring-rot{transform-origin:center;animation:rot 60s linear infinite}
-  @keyframes rot{to{transform:rotate(360deg)}}
+  /* pills */
+  .pill{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .p-success{background:var(--success-weak);color:var(--success)}
+  .p-warning{background:var(--warning-weak);color:var(--warning)}
+  .p-danger{background:var(--danger-weak);color:var(--danger)}
+  .p-info{background:var(--brand-weak);color:var(--brand)}
+  .p-muted{background:#eef1f5;color:var(--sub)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:600;line-height:1.7}
+  .tag-sa{background:var(--sa-weak);color:var(--sa)}
+  .tag-hk{background:var(--hk-weak);color:var(--hk)}
+  .tag-cn{background:var(--cn-weak);color:var(--cn)}
+  .tag-cross{background:var(--brand-weak);color:var(--brand);margin-left:6px;padding:1px 7px;font-size:10.5px}
+  .tag-cross::after{content:'';display:inline-block;width:0;height:0;margin-left:5px;border-left:4px solid currentColor;border-top:3px solid transparent;border-bottom:3px solid transparent;vertical-align:middle}
 
-  /* === 时序图 === */
-  .seq-canvas{
-    background:linear-gradient(180deg,var(--bg-elev-1),var(--bg-elev-2));
-    border:1px solid var(--border-line);
-    padding:28px 20px;overflow-x:auto;
-  }
-  .seq-svg{min-width:1100px;width:100%;height:auto;display:block}
-  .lane-label{font-family:'Bebas Neue',sans-serif;font-size:16px;fill:var(--accent-amber-bright);letter-spacing:1.5px}
-  .lane-sub{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted);letter-spacing:1px}
-  .phase-box{font-family:'Manrope',sans-serif;font-size:11px;font-weight:600}
-  .phase-detail{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted)}
-  .axis-tick{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-dim)}
+  /* tabs */
+  .tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+  .tab{position:relative;height:44px;padding:0 14px;font-size:13.5px;font-weight:600;color:var(--sub);transition:var(--fast);display:flex;align-items:center;gap:7px}
+  .tab:hover{color:var(--ink)}
+  .tab.on{color:var(--brand)}
+  .tab.on::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--brand);border-radius:2px}
+  .tab .cnt{font-size:11px;font-weight:600;background:#eef1f5;color:var(--sub);min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .tab.on .cnt{background:var(--brand-weak);color:var(--brand)}
 
-  .seq-legend{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;font-family:'JetBrains Mono',monospace;font-size:11px}
-  .seq-legend > div{display:flex;align-items:center;gap:8px;color:var(--text-muted)}
-  .seq-legend .sq{width:12px;height:12px}
+  /* flow mini */
+  .flowmini{padding:20px;display:flex;align-items:stretch;gap:10px;overflow-x:auto}
+  .fnode{flex:1;min-width:120px;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface2);position:relative}
+  .fnode .fn{font-size:12.5px;font-weight:600}
+  .fnode .fd{font-size:11px;color:var(--sub);margin-top:2px}
+  .fnode.cur{border-color:var(--brand);background:var(--brand-weak)}
+  .fnode.cur .fn{color:var(--brand)}
+  .farrow{display:flex;align-items:center;color:#c3cbd6;flex:none}
+  .farrow svg{width:16px;height:16px}
 
-  /* === 调度深度 === */
-  .disp-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
-  .disp-grid.full{grid-template-columns:1fr}
-  .kanban{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
-    margin-top:14px;
-  }
-  .kcol{
-    background:var(--bg-elev-1);border:1px solid var(--border-line);
-    padding:14px;min-height:240px;
-    display:flex;flex-direction:column;gap:10px;
-  }
-  .kcol-head{
-    display:flex;align-items:center;justify-content:space-between;
-    padding-bottom:10px;border-bottom:1px solid var(--border-soft);
-    font-family:'JetBrains Mono',monospace;font-size:11px;
-    letter-spacing:1.5px;color:var(--text-muted);
-    text-transform:uppercase;
-  }
-  .kcol-head .count{
-    background:var(--bg-elev-3);padding:2px 8px;
-    color:var(--accent-amber-bright);font-size:10px;
-  }
-  .kcard{
-    background:var(--bg-elev-2);
-    border:1px solid var(--border-line);
-    border-left:3px solid var(--status-yellow);
-    padding:12px;cursor:grab;
-    transition:all 0.2s;
-    position:relative;
-  }
-  .kcard:hover{border-color:var(--accent-amber);transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.3)}
-  .kcard.green{border-left-color:var(--status-green)}
-  .kcard.blue{border-left-color:var(--status-blue)}
-  .kcard.red{border-left-color:var(--status-red)}
-  .kcard-id{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:1px}
-  .kcard-eq{font-size:13px;font-weight:600;color:var(--text-primary);margin:4px 0 6px}
-  .kcard-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
-  .kcard-tag{
-    position:absolute;top:8px;right:8px;
-    font-family:'JetBrains Mono',monospace;font-size:8px;
-    padding:1px 5px;background:rgba(255,179,71,0.15);
-    color:var(--accent-amber-bright);letter-spacing:1px;
-  }
+  /* stepper */
+  .steps{display:flex;gap:0;margin:4px 0 20px}
+  .step{flex:1;position:relative;padding-top:26px;text-align:center}
+  .step::before{content:"";position:absolute;top:9px;left:50%;width:100%;height:2px;background:var(--line);z-index:0}
+  .step:last-child::before{display:none}
+  .step .dot{position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--surface);border:2px solid var(--line);z-index:1;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--sub)}
+  .step.done .dot{background:var(--success);border-color:var(--success);color:#fff}
+  .step.cur .dot{background:var(--brand);border-color:var(--brand);color:#fff}
+  .step .lb{font-size:11.5px;color:var(--sub);font-weight:600}
+  .step.cur .lb,.step.done .lb{color:var(--ink)}
 
-  /* 状态机 */
-  .sm-svg{width:100%;height:340px;display:block}
-  .sm-state{font-family:'Bebas Neue',sans-serif;font-size:14px;fill:var(--text-primary);letter-spacing:1px}
-  .sm-sub{font-family:'JetBrains Mono',monospace;font-size:9px;fill:var(--text-muted)}
-  .sm-arrow{stroke:var(--accent-steel);stroke-width:1.5;fill:none;marker-end:url(#smArrow)}
-  .sm-arrow.auto{stroke-dasharray:4 4;animation:dashflow 2s linear infinite}
+  .fieldrow{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .fieldrow:last-child{border-bottom:none}
+  .fieldrow .k{color:var(--sub);flex:none}
+  .fieldrow .v{font-weight:600;text-align:right}
+  .secttl{font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.05em;margin:20px 0 8px}
+  .secttl:first-child{margin-top:0}
 
-  /* 司机App流程 */
-  .app-flow{display:flex;align-items:stretch;gap:0;margin-top:18px;flex-wrap:wrap}
-  .app-step{
-    flex:1;min-width:160px;
-    background:var(--bg-elev-1);
-    border:1px solid var(--border-line);
-    padding:16px;position:relative;
-    transition:all 0.25s;
-  }
-  .app-step:not(:last-child){margin-right:-1px}
-  .app-step:hover{background:var(--bg-elev-2);z-index:2;border-color:var(--accent-amber)}
-  .app-step .num{
-    font-family:'JetBrains Mono',monospace;font-size:9px;
-    color:var(--accent-amber);letter-spacing:1.5px;
-  }
-  .app-step .nm{
-    font-family:'Bebas Neue',sans-serif;font-size:18px;
-    color:var(--text-primary);margin:6px 0;letter-spacing:1px;
-  }
-  .app-step .ds{font-size:11px;color:var(--text-muted);line-height:1.5}
-  .app-step::after{
-    content:"›";position:absolute;right:8px;top:50%;transform:translateY(-50%);
-    color:var(--accent-amber);font-size:24px;font-family:'Bebas Neue',sans-serif;
-    opacity:0.4;
-  }
-  .app-step:last-child::after{display:none}
+  .costbox{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px}
+  .lntbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  .lntbl thead th{background:var(--surface2);padding:7px 10px;font-size:11px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;white-space:nowrap}
+  .lntbl tbody td{padding:7px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);font-size:12px;white-space:nowrap}
+  .lntbl thead th:last-child,.lntbl tbody td:last-child{border-right:none}
+  .lntbl tbody tr:last-child td{border-bottom:none}
+  .lntbl tbody tr:hover{background:var(--surface2)}
+  .lntbl .num{font-family:var(--mono)}
+  /* 计划单详情 · 下游单据表：整行可点击跳转 */
+  .chaintbl{table-layout:fixed}
+  .chaintbl thead th:first-child{width:64px}
+  .chaintbl thead th:nth-child(2){width:148px}
+  .chaintbl thead th:nth-child(3){width:224px}
+  .chaintbl .pill{margin-left:4px;position:relative;top:-1px}
+  .doclink{color:var(--brand);font-family:var(--mono);text-decoration:none;border-bottom:1px solid transparent}
+  .doclink:hover{border-bottom-color:var(--brand)}
+  /* 计划单 · 评审结果 */
+  .reviewbox{display:grid;grid-template-columns:200px 240px 1fr;gap:10px;margin-top:6px}
+  .rvc{background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:12px}
+  .rvc .rl{font-size:11.5px;color:var(--sub)}
+  .rvc .rv2{font-size:13px;font-weight:600;margin-top:4px;line-height:1.55;white-space:normal}
+  /* 销售订单 · 详情页二级 Tab */
+  .dtabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
+  .dtabs .tab{height:40px}
+  /* 销售订单 · 海运进度（按订舱编号维度） */
+  .shipcard{border:1px solid var(--line);border-radius:10px;padding:14px 16px 6px;margin-top:12px;background:var(--surface)}
+  .shiphd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .shiphd .bk{font-family:var(--mono);font-size:14px;font-weight:700}
+  .shiphd .sub2{font-size:11.5px;color:var(--sub)}
+  .shiphd .rt{margin-left:auto;font-size:11.5px;color:var(--sub);display:flex;gap:16px;align-items:center;white-space:nowrap}
+  .shiphd .rt b{color:var(--ink);font-family:var(--mono)}
+  .shipsteps{margin:14px 0 10px}
+  .shipsteps .step{padding-top:26px}
+  .shipsteps .step .lb{font-size:11px}
+  .shipsteps .step .dt{font-family:var(--mono);font-size:10px;color:var(--sub);margin-top:2px}
+  .shipsteps .step.cur .dt{color:var(--brand)}
+  .shipsteps .step.done .dt{color:var(--ink)}
+  .shipln{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 2px;font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.05em}
+  .shipln .sum{font-weight:600;color:var(--sub);letter-spacing:0}
+  .shipcard .tblwrap-frame{margin-top:2px}
+  .costcell{background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:12px}
+  .costcell .cl{font-size:11.5px;color:var(--sub)}
+  .costcell .cv{font-size:16px;font-weight:700;font-family:var(--mono);margin-top:3px}
+  .costcell .cv.diff{color:var(--danger)}
+  .costcell .cv.up{color:var(--success)}
 
-  /* 详情卡组 */
-  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
-  .feat{
-    background:var(--bg-elev-1);border:1px solid var(--border-line);
-    padding:18px;
-  }
-  .feat .ft-h{
-    font-family:'Bebas Neue',sans-serif;font-size:18px;
-    color:var(--accent-amber-bright);letter-spacing:1px;margin-bottom:10px;
-  }
-  .feat ul{list-style:none;padding:0}
-  .feat li{
-    font-size:12px;color:var(--text-muted);line-height:1.6;
-    padding-left:14px;position:relative;
-  }
-  .feat li::before{
-    content:"";position:absolute;left:0;top:9px;
-    width:6px;height:1px;background:var(--accent-amber);
-  }
+  .fourbtn{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:6px}
+  .fourbtn .btn{justify-content:center;width:100%}
 
-  /* 底部脚注 */
-  footer{
-    border-top:1px solid var(--border-line);
-    padding:18px 40px;
-    display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
-    font-family:'JetBrains Mono',monospace;font-size:10px;
-    color:var(--text-dim);letter-spacing:1px;
-    position:relative;z-index:2;
-  }
-  footer .blink{display:inline-block;width:8px;height:8px;background:var(--status-green);border-radius:50%;animation:blink 1.6s infinite;margin-right:8px;vertical-align:middle}
-  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+  /* 评审弹窗 */
+  .rvrow{display:flex;align-items:flex-start;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .rvrow .rk{color:var(--sub);width:88px;flex:none;line-height:30px}
+  .rvrow .rv{font-weight:600;line-height:30px}
+  .rvtags{display:flex;gap:8px;flex-wrap:wrap}
+  .rvt{padding:5px 14px;height:30px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;font-family:inherit;transition:var(--fast)}
+  .rvt.on{border-color:var(--brand);color:var(--brand);background:var(--brand-weak)}
+  .rvt.dis{opacity:.45;cursor:not-allowed}
+  .rvrow .btn{padding:0 12px;height:30px;font-size:12.5px}
+  .rvtip{font-size:12px;color:var(--sub);line-height:1.7;margin-top:10px;padding:9px 12px;background:var(--bg);border-radius:8px}
+  /* modal */
+  .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:90;opacity:0;visibility:hidden;transition:var(--base);padding:20px;background:rgba(16,24,40,.34)}
+  .modal.on{opacity:1;visibility:visible}
+  .modal .box{width:460px;max-width:100%;background:var(--surface);border-radius:var(--lg);box-shadow:var(--sh-pop);overflow:hidden;transform:scale(.96);transition:var(--base)}
+  .modal.on .box{transform:none}
+  .modal .mh{padding:22px 24px 6px}
+  .modal .mh h3{font-size:17px;font-weight:650}
+  .modal .mh p{font-size:13px;color:var(--sub);margin-top:6px}
+  .modal .mb{padding:12px 24px}
+  .genlist{list-style:none;margin:6px 0}
+  .genlist li{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:13px;opacity:0;transform:translateY(6px);transition:var(--fast)}
+  .genlist li.show{opacity:1;transform:none}
+  .genlist .gi{width:20px;height:20px;border-radius:50%;background:var(--success-weak);color:var(--success);display:flex;align-items:center;justify-content:center;flex:none}
+  .genlist .gi svg{width:12px;height:12px}
+  .genlist .gn{font-weight:600}
+  .genlist .gt{margin-left:auto;font-size:11px;color:var(--sub)}
+  .modal .mf{padding:12px 24px 22px;display:flex;justify-content:flex-end;gap:10px}
 
-  /* 响应式 */
-  @media (max-width:1100px){
-    .arch-wrap{grid-template-columns:1fr}
-    .disp-grid{grid-template-columns:1fr}
-    .feat-grid{grid-template-columns:1fr 1fr}
-    .kanban{grid-template-columns:repeat(2,1fr)}
-  }
-  @media (max-width:760px){
-    .layout{grid-template-columns:1fr}
-    nav.tabs{border-right:none;border-bottom:1px solid var(--border-line)}
-    main.stage{padding:24px 20px 40px}
-    header{padding:20px}
-    .brand-text h1{font-size:32px}
-    .feat-grid,.kanban{grid-template-columns:1fr}
-    .app-step{min-width:140px}
-  }
+  /* toast */
+  .toast{position:fixed;top:20px;left:50%;transform:translate(-50%,-14px);background:#1b2330;color:#fff;padding:11px 20px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:var(--sh-pop);opacity:0;visibility:hidden;transition:var(--base);z-index:100;display:flex;align-items:center;gap:9px}
+  .toast.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+  .toast svg{width:16px;height:16px;color:#6ee7a0}
+
+  .empty{padding:50px 20px;text-align:center;color:var(--sub)}
+  .empty svg{width:44px;height:44px;color:#c3cbd6;margin:0 auto 12px}
+  .empty .t{font-size:14px;font-weight:600;color:var(--ink)}
+  .empty .d{font-size:12.5px;margin-top:4px}
+
+  /* 详情页（整页）：顶部操作条 + 标题 + 内容面 */
+  .detailbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .detailhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .detailhead h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .dhead-name{font-size:13px;color:var(--sub)}
+  .dhead-sep{width:1px;height:14px;background:var(--line)}
+  .sheet{background:var(--surface);border-radius:var(--md);box-shadow:var(--sh-card);padding:20px 24px 22px;margin-top:14px}
+
+  /* 明细表横向滚动容器 */
+  .tblwrap{width:100%;overflow-x:auto}
+  .tblwrap table{min-width:100%}
+  .tblwrap-frame{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin-top:6px}
+  .tblwrap-frame .lntbl{margin-top:0}
+  .lntbl{margin-top:0}
+
+  /* 基本信息：四列栅格 */
+  .fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:0 34px;background:transparent;border:none;border-radius:0;overflow:visible;margin-top:2px}
+  .fcell{background:transparent;padding:8px 0;display:flex;gap:12px;align-items:baseline;min-height:0;border:none}
+  .fcell .k{flex:0 0 122px;color:var(--sub);font-size:11.5px;line-height:1.6;white-space:nowrap}
+  .fcell .v{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink);word-break:break-word}
+  .fcell.wide{grid-column:1/-1}
+  .secttl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sect-extra{font-weight:400;color:var(--sub);letter-spacing:0;font-size:11.5px}
+  .note{font-size:12.5px;color:var(--sub);line-height:1.75;margin-top:8px}
+
+  /* 未收退回弹窗 */
+  .rttbl{width:100%;border-collapse:collapse;font-size:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:2px}
+  .rttbl th{background:var(--surface2);padding:7px 9px;font-size:11px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;white-space:nowrap}
+  .rttbl td{padding:6px 9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;font-size:12px}
+  .rttbl th:last-child,.rttbl td:last-child{border-right:none}
+  .rttbl tr:last-child td{border-bottom:none}
+  .rttbl .num{font-family:var(--mono);text-align:right}
+  .rtin{width:66px;height:28px;border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:12px;text-align:right;font-family:var(--mono);color:var(--ink);background:var(--surface);outline:none}
+  .rtin:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-weak)}
+  .rtin:disabled{background:var(--bg);color:var(--sub)}
+  .rtsel{width:180px;height:32px;border:1px solid var(--line);border-radius:var(--sm);padding:0 8px;font-size:12.5px;color:var(--ink);background:var(--surface);outline:none;font-family:inherit}
+
+  /* 下推确认弹窗 */
+  .pushtip{font-size:12.5px;color:var(--sub);line-height:1.7;background:var(--bg);border-radius:8px;padding:10px 12px;margin-top:10px}
+  .hktip{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#8a4b06;background:#fdf4e3;border-radius:8px;padding:9px 12px;margin-top:10px}
+  .hktip svg{width:15px;height:15px;flex:none}
+  .hklist{background:var(--bg);border-radius:8px;padding:4px 12px;margin-top:8px}
+  .hklist li{opacity:1;transform:none;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .hklist li:last-child{border-bottom:none}
+
+  /* 工作台：页签栏 / 筛选区 / 分页 */
+  .tabsbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tabsbar .tabs{border-bottom:none;flex:1;min-width:0}
+  .tabsmeta{font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .filterbar{display:flex;gap:16px;align-items:center;padding:13px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:var(--surface2)}
+  .fitem{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sub);white-space:nowrap}
+  .ipt{height:32px;border:1px solid var(--line);border-radius:var(--sm);padding:0 10px;font-size:12.5px;color:var(--ink);background:var(--surface);min-width:168px;outline:none;font-family:inherit}
+  .ipt:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-weak)}
+  .fbtns{display:flex;gap:8px;margin-left:auto}
+  .btn-sm{height:32px;padding:0 16px;font-size:12.5px}
+  .btn-xs{height:26px;padding:0 10px;font-size:12px;border-radius:var(--sm)}
+  .pager{display:flex;gap:6px;align-items:center;padding:14px 20px;justify-content:flex-end}
+  .pnum,.pbtn{min-width:28px;height:28px;padding:0 6px;border:1px solid var(--line);border-radius:var(--sm);display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--sub);cursor:pointer;transition:var(--fast)}
+  .pnum:hover,.pbtn:hover{border-color:var(--brand);color:var(--brand)}
+  .pnum.on{background:var(--brand-weak);border-color:var(--brand);color:var(--brand);font-weight:600}
+  .lnk{color:var(--brand);cursor:pointer}
+  td.num{font-family:var(--mono);text-align:right}
+
+  /* 流程说明：SVG 流程图 */
+  .flowcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--md);box-shadow:var(--sh-card);margin:0 auto 18px;max-width:1334px;overflow:hidden}
+  .flowcard .fh{padding:16px 22px;border-bottom:1px solid var(--line)}
+  .flowcard .fh h2{font-size:15px;font-weight:650}
+  .flowcard .fbody{padding:14px 16px 8px;overflow-x:auto}
+  .fcsvg{width:1300px;min-width:1300px;height:auto;display:block;margin:0 auto}
+  .fcsvg .ln{stroke-width:1}
+  .fcsvg .ln.sa{fill:#f7fbf9;stroke:#d5e9e1}
+  .fcsvg .ln.cn{fill:#f7fafe;stroke:#dbe6f8}
+  .fcsvg .ln.hk{fill:#fefaf5;stroke:#f2e3cd}
+  .fcsvg .ll{font-size:16.5px;font-weight:700;text-anchor:start}
+  .fcsvg .ll.sa{fill:var(--sa)}
+  .fcsvg .ll.cn{fill:var(--cn)}
+  .fcsvg .ll.hk{fill:var(--hk)}
+  .fcsvg .nd{stroke-width:1.3}
+  .fcsvg .nd.sa{fill:#e9f5f0;stroke:#7dc3a9}
+  .fcsvg .nd.cn{fill:#eaf1fd;stroke:#9dbcf0}
+  .fcsvg .nd.hk{fill:#fdf2e2;stroke:#e0b982}
+  .fcsvg .rd{fill:#fff;stroke:#c3cbd6;stroke-width:1.3}
+  .fcsvg .dm{fill:#fff;stroke:#c3cbd6;stroke-width:1.3}
+  .fcsvg .nt{font-size:16.5px;font-weight:600;fill:var(--ink);text-anchor:middle}
+  .fcsvg .ns{font-size:13.5px;font-weight:500;fill:var(--sub);text-anchor:middle}
+  .fcsvg .ar{fill:none;stroke:#9aa6b6;stroke-width:1.5}
+  .fcsvg .al{font-size:14px;font-weight:600;fill:var(--sub);text-anchor:middle}
+
+
+  @media(max-width:1360px){.fgrid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}.fgrid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:820px){.side{width:64px}.brand .txt,.nav .grp,.nav-item span,.side .foot{display:none}.nav-item{justify-content:center}.fgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="grain"></div>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div class="txt"><b>ASCO</b><span>资产出海</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">演示环境 · 数据为模拟</div>
+  </aside>
 
-<header>
-  <div class="brand-row">
-    <div class="brand-mark">
-      <div class="logo-glyph"><span>R</span></div>
-      <div class="brand-text">
-        <h1>RENTALMAN 工业图谱</h1>
-        <div class="sub">Equipment Rental · ERP Ecosystem · Visualization Deck</div>
+  <div class="main">
+    <header class="top">
+      <div class="crumb" id="crumb">工作台</div>
+      <div class="spacer"></div>
+      <div class="acct" id="acct">
+        <button class="acct-btn" id="acctBtn">
+          <span class="acct-dot" id="acctDot"></span>
+          <span id="acctName">大陆账套</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="acct-menu" id="acctMenu"></div>
       </div>
-    </div>
-    <div class="meta-cluster">
-      <div class="meta-item"><span class="k">Vendor</span><span class="v">Win Systems</span></div>
-      <div class="meta-item"><span class="k">Since</span><span class="v">1991</span></div>
-      <div class="meta-item"><span class="k">Parent</span><span class="v">Constellation · Valaris</span></div>
-      <div class="meta-item"><span class="k">Module</span><span class="v">Architecture / Lifecycle / Dispatch</span></div>
-      <div class="meta-item"><span class="k">Doc</span><span class="v">v1.0 · 2026-09-01</span></div>
-    </div>
+      <div class="user">
+        <div class="av">陈</div>
+        <div><div class="un">陈工</div><div class="ur">产品经理</div></div>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
   </div>
-</header>
-
-<div class="layout">
-  <nav class="tabs">
-    <div class="nav-label">视图导航 / NAV</div>
-    <button class="tab-btn active" data-tab="arch">
-      <span class="idx">01 / VIEW</span>
-      <span>系统架构图</span>
-    </button>
-    <button class="tab-btn" data-tab="seq">
-      <span class="idx">02 / VIEW</span>
-      <span>租赁生命周期时序</span>
-    </button>
-    <button class="tab-btn" data-tab="disp">
-      <span class="idx">03 / VIEW</span>
-      <span>调度模块深度展开</span>
-    </button>
-    <div class="nav-foot">
-      RENDERED LOCALLY<br>
-      SVG VECTOR · NO API<br>
-      INTERACTIVE TABS<br>
-      <span style="color:var(--status-green)">● SYSTEM READY</span>
-    </div>
-  </nav>
-
-  <main class="stage">
-
-    <!-- ============ Tab 1: 系统架构 ============ -->
-    <section class="panel active" id="panel-arch">
-      <div class="panel-head">
-        <div>
-          <div class="title">系统架构 · <em>中央核心 + 点解决方案</em></div>
-          <div class="desc">RentalMan 自 1991 年从单一桌面 ERP 演进为以「业务逻辑 + 共享数据库」为核心的中央系统,外围构建针对不同岗位的定制化点解决方案,所有点方案均回流到唯一数据源。</div>
-        </div>
-        <div class="stamp">FIG · 01 / ARCHITECTURE</div>
-      </div>
-
-      <div class="arch-wrap">
-        <div class="arch-canvas">
-          <svg class="arch-svg" viewBox="0 0 760 590" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffb347" stop-opacity="0.3"/>
-                <stop offset="100%" stop-color="#ffb347" stop-opacity="0"/>
-              </radialGradient>
-              <linearGradient id="coreFill" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#1c2230"/>
-                <stop offset="100%" stop-color="#252b3a"/>
-              </linearGradient>
-              <filter id="glow"><feGaussianBlur stdDeviation="3"/></filter>
-            </defs>
-
-            <!-- 背景光环 -->
-            <circle cx="380" cy="280" r="220" fill="url(#coreGrad)"/>
-            <!-- 旋转外环 -->
-            <g class="ring-rot">
-              <circle cx="380" cy="280" r="210" fill="none" stroke="#2a3142" stroke-width="1" stroke-dasharray="2 6"/>
-              <circle cx="380" cy="280" r="180" fill="none" stroke="#1f2533" stroke-width="1"/>
-            </g>
-            <circle cx="380" cy="280" r="150" fill="none" stroke="#ffb347" stroke-width="0.6" stroke-dasharray="1 3" opacity="0.4"/>
-
-            <!-- 数据流连接线 (6条主连接 · 顺时针环形) -->
-            <!-- 1. 客户门户 顶部 -->
-            <path class="flow-line" d="M 380,120 L 380,220"/>
-            <path class="flow-pulse" d="M 380,120 L 380,220"/>
-            <!-- 2. 桌面应用 右上 -->
-            <path class="flow-line" d="M 480,220 Q 470,230 460,240"/>
-            <path class="flow-pulse" d="M 480,220 Q 470,230 460,240" style="animation-delay:-0.4s"/>
-            <!-- 3. 调度方案 右下 -->
-            <path class="flow-line" d="M 480,380 Q 470,350 460,320"/>
-            <path class="flow-pulse" d="M 480,380 Q 470,350 460,320" style="animation-delay:-0.8s"/>
-            <!-- 4. 移动应用 底部 -->
-            <path class="flow-line" d="M 380,460 L 380,340"/>
-            <path class="flow-pulse" d="M 380,460 L 380,340" style="animation-delay:-1.2s"/>
-            <!-- 5. 后端管理 左下 -->
-            <path class="flow-line" d="M 280,380 Q 290,350 300,320"/>
-            <path class="flow-pulse" d="M 280,380 Q 290,350 300,320" style="animation-delay:-1.6s"/>
-            <!-- 6. 报表 BI 左上 -->
-            <path class="flow-line" d="M 280,220 Q 290,230 300,240"/>
-            <path class="flow-pulse" d="M 280,220 Q 290,230 300,240" style="animation-delay:-2s"/>
-
-            <!-- 中央核心 -->
-            <g class="node-core" onclick="highlightLegend(0)">
-              <rect x="300" y="220" width="160" height="120" rx="2" fill="url(#coreFill)" stroke="#ffb347" stroke-width="1.5"/>
-              <rect x="306" y="226" width="148" height="108" rx="1" fill="none" stroke="#ffb347" stroke-width="0.6" opacity="0.4"/>
-              <text x="380" y="262" text-anchor="middle" class="core-title">RENTALMAN</text>
-              <text x="380" y="278" text-anchor="middle" class="core-sub">CORE</text>
-              <line x1="328" y1="290" x2="432" y2="290" stroke="#2a3142" stroke-width="1"/>
-              <text x="380" y="306" text-anchor="middle" class="node-sub" fill="#8b949e">业务逻辑</text>
-              <text x="380" y="320" text-anchor="middle" class="node-sub" fill="#8b949e">共享数据库 · SOURCE OF TRUTH</text>
-              <!-- 角标 -->
-              <path d="M 300,220 l 8,0 M 300,220 l 0,8" stroke="#ffc857" stroke-width="2" fill="none"/>
-              <path d="M 460,220 l -8,0 M 460,220 l 0,8" stroke="#ffc857" stroke-width="2" fill="none"/>
-              <path d="M 300,340 l 8,0 M 300,340 l 0,-8" stroke="#ffc857" stroke-width="2" fill="none"/>
-              <path d="M 460,340 l -8,0 M 460,340 l 0,-8" stroke="#ffc857" stroke-width="2" fill="none"/>
-            </g>
-
-            <!-- 6 个点解决方案节点 (顺时针环形 · 顶→右下→底→左上) -->
-            <!-- 1. 客户门户 顶部 -->
-            <g class="node-core" onclick="highlightLegend(1)">
-              <rect x="300" y="40" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
-              <text x="380" y="70" text-anchor="middle" class="node-label">客户门户</text>
-              <text x="380" y="88" text-anchor="middle" class="node-sub">CUSTOMER PORTAL</text>
-              <text x="380" y="106" text-anchor="middle" class="node-sub" fill="#5c6370">客户自助 / 电商</text>
-            </g>
-            <!-- 2. 桌面应用 右上 -->
-            <g class="node-core" onclick="highlightLegend(2)">
-              <rect x="480" y="140" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
-              <text x="560" y="170" text-anchor="middle" class="node-label">桌面应用</text>
-              <text x="560" y="188" text-anchor="middle" class="node-sub">DESKTOP · COUNTER</text>
-              <text x="560" y="206" text-anchor="middle" class="node-sub" fill="#5c6370">内勤 / 柜台 / 协调员</text>
-            </g>
-            <!-- 3. 调度方案 右下 -->
-            <g class="node-core" onclick="highlightLegend(3)">
-              <rect x="480" y="380" width="160" height="80" rx="2" fill="#1c2230" stroke="#ffb347" stroke-width="1"/>
-              <text x="560" y="410" text-anchor="middle" class="node-label" fill="#ffb347">调度方案</text>
-              <text x="560" y="428" text-anchor="middle" class="node-sub">DISPATCH · 2018</text>
-              <text x="560" y="446" text-anchor="middle" class="node-sub" fill="#5c6370">看板 / 排班 / 司机 App</text>
-            </g>
-            <!-- 4. 移动应用 底部 -->
-            <g class="node-core" onclick="highlightLegend(4)">
-              <rect x="300" y="460" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
-              <text x="380" y="490" text-anchor="middle" class="node-label">移动应用</text>
-              <text x="380" y="508" text-anchor="middle" class="node-sub">MOBILE · YARD</text>
-              <text x="380" y="526" text-anchor="middle" class="node-sub" fill="#5c6370">院区 / 现场 / 离线</text>
-            </g>
-            <!-- 5. 后端管理 左下 -->
-            <g class="node-core" onclick="highlightLegend(5)">
-              <rect x="120" y="380" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
-              <text x="200" y="410" text-anchor="middle" class="node-label">后端管理</text>
-              <text x="200" y="428" text-anchor="middle" class="node-sub">ADMIN · ACCOUNTING</text>
-              <text x="200" y="446" text-anchor="middle" class="node-sub" fill="#5c6370">会计 / 财务 / 配置</text>
-            </g>
-            <!-- 6. 报表 BI 左上 -->
-            <g class="node-core" onclick="highlightLegend(6)">
-              <rect x="120" y="140" width="160" height="80" rx="2" fill="#1c2230" stroke="#4d9fff" stroke-width="1"/>
-              <text x="200" y="170" text-anchor="middle" class="node-label">报表 / BI</text>
-              <text x="200" y="188" text-anchor="middle" class="node-sub">REPORTING · DASH</text>
-              <text x="200" y="206" text-anchor="middle" class="node-sub" fill="#5c6370">决策 / 仪表板</text>
-            </g>
-
-            <!-- 标注 -->
-            <text x="380" y="572" text-anchor="middle" class="node-sub" fill="#5c6370">虚线 = 数据回流 ·  亮线 = 实时数据脉冲</text>
-          </svg>
-        </div>
-
-        <div class="legend-col" id="legend-list">
-          <div class="legend-item" data-id="0">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#ffb347"></div>
-              <div class="legend-name">RENTALMAN CORE</div>
-            </div>
-            <div class="legend-desc">单一共享数据库 + 数十年沉淀的业务逻辑,所有点方案的唯一数据源(Source of Truth)</div>
-          </div>
-          <div class="legend-item" data-id="1">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#4d9fff"></div>
-              <div class="legend-name">客户门户 · WEB</div>
-            </div>
-            <div class="legend-desc">客户自助仪表板 + 电商 Rent Now,在线签合同、审批报价、查看发票并支付</div>
-          </div>
-          <div class="legend-item" data-id="2">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#4d9fff"></div>
-              <div class="legend-name">桌面应用 · DESKTOP</div>
-            </div>
-            <div class="legend-desc">柜台 / 内勤 / 租赁协调员使用,订单录入、设备分配、规则引擎检索</div>
-          </div>
-          <div class="legend-item" data-id="3">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#ffb347"></div>
-              <div class="legend-name">调度方案 · DISPATCH</div>
-            </div>
-            <div class="legend-desc">2018 年收购 Dispatch Solutions Inc.,独立看板/排班/地图/司机 App 模块</div>
-          </div>
-          <div class="legend-item" data-id="4">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#4d9fff"></div>
-              <div class="legend-name">移动应用 · MOBILE</div>
-            </div>
-            <div class="legend-desc">MobileLink 平台,院区出库/入库检查、司机/技工任务执行,支持离线工作</div>
-          </div>
-          <div class="legend-item" data-id="5">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#4d9fff"></div>
-              <div class="legend-name">后端管理 · ADMIN</div>
-            </div>
-            <div class="legend-desc">会计 / 财务 / 系统配置,超级用户做配置后下沉到终端用户,保证数据一致性</div>
-          </div>
-          <div class="legend-item" data-id="6">
-            <div class="legend-head">
-              <div class="legend-swatch" style="background:#4d9fff"></div>
-              <div class="legend-name">报表 BI · DASHBOARD</div>
-            </div>
-            <div class="legend-desc">SQL 型系统,执行/分支仪表板,设备 ROI 分析,跨数据源抽取</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Tab 2: 时序图 ============ -->
-    <section class="panel" id="panel-seq">
-      <div class="panel-head">
-        <div>
-          <div class="title">租赁生命周期 · <em>端到端时序泳道</em></div>
-          <div class="desc">从客户自助下单到设备回收再出租的完整流程,横跨客户、柜台、院区、调度、服务五大角色泳道,贯穿 RentalMan 各模块,数据沿合同号贯穿回流到核心库。</div>
-        </div>
-        <div class="stamp">FIG · 02 / LIFECYCLE</div>
-      </div>
-
-      <div class="card" style="padding:0;overflow:hidden">
-        <div class="card-title" style="padding:18px 24px 0"><span class="dot"></span>SEQUENCE · 租赁生命周期时序</div>
-        <div class="seq-canvas">
-          <svg class="seq-svg" viewBox="0 0 1180 640" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#4d9fff"/>
-              </marker>
-              <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
-              </marker>
-            </defs>
-
-            <!-- 时间轴 -->
-            <line x1="160" y1="40" x2="1140" y2="40" stroke="#2a3142" stroke-width="1"/>
-            <g font-family="JetBrains Mono, monospace" font-size="9" fill="#5c6370">
-              <text x="200" y="28" text-anchor="middle">T0 · 下单</text>
-              <text x="380" y="28" text-anchor="middle">T1 · 处理</text>
-              <text x="560" y="28" text-anchor="middle">T2 · 出库</text>
-              <text x="740" y="28" text-anchor="middle">T3 · 配送</text>
-              <text x="920" y="28" text-anchor="middle">T4 · 在租</text>
-              <text x="1100" y="28" text-anchor="middle">T5 · 回收</text>
-            </g>
-            <!-- 时间刻度 -->
-            <g stroke="#2a3142" stroke-width="0.5">
-              <line x1="200" y1="36" x2="200" y2="44"/>
-              <line x1="380" y1="36" x2="380" y2="44"/>
-              <line x1="560" y1="36" x2="560" y2="44"/>
-              <line x1="740" y1="36" x2="740" y2="44"/>
-              <line x1="920" y1="36" x2="920" y2="44"/>
-              <line x1="1100" y1="36" x2="1100" y2="44"/>
-            </g>
-
-            <!-- 5个泳道 -->
-            <g>
-              <!-- 客户 -->
-              <rect x="20" y="70" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
-              <text x="90" y="105" text-anchor="middle" class="lane-label">客户</text>
-              <text x="90" y="125" text-anchor="middle" class="lane-sub">CUSTOMER</text>
-              <text x="90" y="142" text-anchor="middle" class="lane-sub" fill="#5c6370">Web 门户</text>
-              <line x1="160" y1="120" x2="1140" y2="120" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
-
-              <!-- 柜台 -->
-              <rect x="20" y="190" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
-              <text x="90" y="225" text-anchor="middle" class="lane-label">柜台</text>
-              <text x="90" y="245" text-anchor="middle" class="lane-sub">COUNTER</text>
-              <text x="90" y="262" text-anchor="middle" class="lane-sub" fill="#5c6370">桌面应用</text>
-              <line x1="160" y1="240" x2="1140" y2="240" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
-
-              <!-- 院区 -->
-              <rect x="20" y="310" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
-              <text x="90" y="345" text-anchor="middle" class="lane-label">院区</text>
-              <text x="90" y="365" text-anchor="middle" class="lane-sub">YARD</text>
-              <text x="90" y="382" text-anchor="middle" class="lane-sub" fill="#5c6370">移动应用</text>
-              <line x1="160" y1="360" x2="1140" y2="360" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
-
-              <!-- 调度 -->
-              <rect x="20" y="430" width="140" height="100" fill="#1c2230" stroke="#2a3142"/>
-              <text x="90" y="465" text-anchor="middle" class="lane-label">调度</text>
-              <text x="90" y="485" text-anchor="middle" class="lane-sub">DISPATCH</text>
-              <text x="90" y="502" text-anchor="middle" class="lane-sub" fill="#5c6370">调度看板</text>
-              <line x1="160" y1="480" x2="1140" y2="480" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
-
-              <!-- 服务 -->
-              <rect x="20" y="550" width="140" height="80" fill="#1c2230" stroke="#2a3142"/>
-              <text x="90" y="585" text-anchor="middle" class="lane-label">服务</text>
-              <text x="90" y="605" text-anchor="middle" class="lane-sub">SERVICE</text>
-              <text x="90" y="620" text-anchor="middle" class="lane-sub" fill="#5c6370">工单/技工</text>
-              <line x1="160" y1="590" x2="1140" y2="590" stroke="#1f2533" stroke-width="1" stroke-dasharray="2 4"/>
-            </g>
-
-            <!-- 阶段块 -->
-            <!-- T0: 客户下单 -->
-            <g>
-              <rect x="170" y="92" width="180" height="56" fill="#252b3a" stroke="#ffb347" stroke-width="1"/>
-              <text x="260" y="115" text-anchor="middle" class="phase-box" fill="#e6edf3">① Rent Now 下单</text>
-              <text x="260" y="133" text-anchor="middle" class="phase-detail">选品 · 加购物车 · 上传 PO</text>
-              <text x="260" y="145" text-anchor="middle" class="phase-detail">触发预约到柜台</text>
-            </g>
-            <!-- T1: 柜台处理 -->
-            <g>
-              <rect x="350" y="212" width="180" height="56" fill="#252b3a" stroke="#4d9fff" stroke-width="1"/>
-              <text x="440" y="235" text-anchor="middle" class="phase-box" fill="#e6edf3">② 订单处理 · 设备分配</text>
-              <text x="440" y="253" text-anchor="middle" class="phase-detail">规则引擎 · Top5 推荐</text>
-              <text x="440" y="265" text-anchor="middle" class="phase-detail">绿图标自动选最优 · 转合同</text>
-            </g>
-            <!-- T2: 院区出库 -->
-            <g>
-              <rect x="530" y="332" width="180" height="56" fill="#252b3a" stroke="#4d9fff" stroke-width="1"/>
-              <text x="620" y="355" text-anchor="middle" class="phase-box" fill="#e6edf3">③ 出库检查 · MobileLink</text>
-              <text x="620" y="373" text-anchor="middle" class="phase-detail">状态报告 + 4 角照片</text>
-              <text x="620" y="385" text-anchor="middle" class="phase-detail">时间戳 + 地理位置存证</text>
-            </g>
-            <!-- T3: 调度配送 -->
-            <g>
-              <rect x="710" y="452" width="180" height="56" fill="#252b3a" stroke="#ffb347" stroke-width="1"/>
-              <text x="800" y="475" text-anchor="middle" class="phase-box" fill="#e6edf3">④ 调度 · 拖放给司机</text>
-              <text x="800" y="493" text-anchor="middle" class="phase-detail">看板拖放 · 卡车/拖车分配</text>
-              <text x="800" y="505" text-anchor="middle" class="phase-detail">司机 App 接单 · 在途/到场</text>
-            </g>
-            <!-- T4: 在租 -->
-            <g>
-              <rect x="890" y="92" width="180" height="56" fill="#252b3a" stroke="#4ade80" stroke-width="1"/>
-              <text x="980" y="115" text-anchor="middle" class="phase-box" fill="#e6edf3">⑤ 在租 · 计费循环</text>
-              <text x="980" y="133" text-anchor="middle" class="phase-detail">日/周/月费率 · 自动开票</text>
-              <text x="980" y="145" text-anchor="middle" class="phase-detail">telematics 实时机时回传</text>
-            </g>
-            <!-- T5: 回收 -->
-            <g>
-              <rect x="1070" y="332" width="70" height="56" fill="#252b3a" stroke="#ffb347" stroke-width="1"/>
-              <text x="1105" y="355" text-anchor="middle" class="phase-box" fill="#e6edf3">⑥ 回收</text>
-              <text x="1105" y="372" text-anchor="middle" class="phase-detail">同 App 入库</text>
-              <text x="1105" y="384" text-anchor="middle" class="phase-detail">损损即建工单</text>
-            </g>
-            <!-- 服务介入(在租期间) -->
-            <g>
-              <rect x="890" y="562" width="180" height="48" fill="#252b3a" stroke="#ff5c5c" stroke-width="1"/>
-              <text x="980" y="582" text-anchor="middle" class="phase-box" fill="#e6edf3">⑦ 服务介入 · 工单</text>
-              <text x="980" y="600" text-anchor="middle" class="phase-detail">自动严重度评级 · 技工 App</text>
-            </g>
-
-            <!-- 跨泳道箭头(数据回流) -->
-            <!-- 客户 → 柜台 (斜线) -->
-            <path d="M 260,148 L 440,212" stroke="#4d9fff" stroke-width="1.5" fill="none" marker-end="url(#arr)"></path>
-            <text x="355" y="176" class="phase-detail" fill="#4d9fff">预约</text>
-            <!-- 柜台 → 院区 -->
-            <path d="M 530,268 L 590,332" stroke="#4d9fff" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
-            <text x="500" y="312" class="phase-detail" fill="#4d9fff">合同号</text>
-            <!-- 院区 → 调度 -->
-            <path d="M 710,388 L 760,452" stroke="#4d9fff" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
-            <text x="680" y="430" class="phase-detail" fill="#4d9fff">就绪</text>
-            <!-- 调度 → 客户(送达) -->
-            <path d="M 890,452 Q 940,300 940,148" stroke="#ffb347" stroke-width="1.5" fill="none" marker-end="url(#arrAmber)" stroke-dasharray="5 4"/>
-            <text x="945" y="300" class="phase-detail" fill="#ffb347">送达签收</text>
-            <!-- 客户 → 院区(回收通知) -->
-            <path d="M 1070,120 Q 1140,220 1140,332" stroke="#ffb347" stroke-width="1.5" fill="none" marker-end="url(#arrAmber)" stroke-dasharray="5 4"/>
-            <!-- 在租 → 服务(故障) -->
-            <path d="M 980,148 Q 980,400 980,562" stroke="#ff5c5c" stroke-width="1.5" fill="none" marker-end="url(#arr)" stroke-dasharray="3 3"/>
-            <text x="990" y="380" class="phase-detail" fill="#ff5c5c">故障</text>
-            <!-- 服务 → 柜台(计费) -->
-            <path d="M 890,586 Q 600,580 440,268" stroke="#4d9fff" stroke-width="1" fill="none" marker-end="url(#arr)" stroke-dasharray="2 4" opacity="0.5"/>
-            <text x="600" y="560" class="phase-detail" fill="#4d9fff" opacity="0.7">维修工单 → 计费</text>
-
-            <!-- 核心回流标识 -->
-            <g opacity="0.4">
-              <text x="580" y="635" text-anchor="middle" class="phase-detail" fill="#ffb347">所有阶段数据 · 通过合同号贯穿 · 回流 RENTALMAN CORE</text>
-            </g>
-          </svg>
-        </div>
-        <div class="seq-legend" style="padding:0 24px 20px">
-          <div><div class="sq" style="background:#ffb347"></div>客户/调度 触发动作</div>
-          <div><div class="sq" style="background:#4d9fff"></div>柜台/院区 执行动作</div>
-          <div><div class="sq" style="background:#4ade80"></div>在租 计费循环</div>
-          <div><div class="sq" style="background:#ff5c5c"></div>服务 故障介入</div>
-          <div><div class="sq" style="background:transparent;border:1px dashed #4d9fff"></div>跨泳道数据流</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Tab 3: 调度深度 ============ -->
-    <section class="panel" id="panel-disp">
-      <div class="panel-head">
-        <div>
-          <div class="title">调度模块深度 · <em>DISPATCH DEEP DIVE</em></div>
-          <div class="desc">2018 年收购 Dispatch Solutions Inc. 后独立成型的调度方案,涵盖看板排程、状态机、司机 App 全流程,核心目标是最大化设备利用率(uptime),快速回收再出租。</div>
-        </div>
-        <div class="stamp">FIG · 03 / DISPATCH</div>
-      </div>
-
-      <!-- 调度看板 -->
-      <div class="card">
-        <div class="card-title"><span class="dot"></span>DISPATCH BOARD · 调度看板</div>
-        <div class="kanban" id="kanban">
-          <div class="kcol" data-col="pending">
-            <div class="kcol-head">待调度 · PENDING <span class="count">3</span></div>
-            <div class="kcard yellow">
-              <span class="kcard-tag">URGENT</span>
-              <div class="kcard-id">CONTRACT · 76016</div>
-              <div class="kcard-eq">Scissor Lift · 26ft</div>
-              <div class="kcard-meta"><span>DMO · 12mi</span><span>Pickup</span></div>
-            </div>
-            <div class="kcard yellow">
-              <div class="kcard-id">CONTRACT · 76022</div>
-              <div class="kcard-eq">Generator · 50kW</div>
-              <div class="kcard-meta"><span>EX8 · 28mi</span><span>Delivery</span></div>
-            </div>
-            <div class="kcard yellow">
-              <div class="kcard-id">CONTRACT · 76031</div>
-              <div class="kcard-eq">Excavator · CAT 320</div>
-              <div class="kcard-meta"><span>049 · 18mi</span><span>Delivery</span></div>
-            </div>
-          </div>
-          <div class="kcol" data-col="dispatched">
-            <div class="kcol-head">已调度 · DISPATCHED <span class="count">2</span></div>
-            <div class="kcard blue">
-              <div class="kcard-id">CONTRACT · 76015</div>
-              <div class="kcard-eq">Scissor Lift · 26ft</div>
-              <div class="kcard-meta"><span>Steve · Truck#08</span><span>9:30 AM</span></div>
-            </div>
-            <div class="kcard blue">
-              <div class="kcard-id">CONTRACT · 76028</div>
-              <div class="kcard-eq">Air Compressor</div>
-              <div class="kcard-meta"><span>Kenny · Truck#12</span><span>10:15 AM</span></div>
-            </div>
-          </div>
-          <div class="kcol" data-col="transit">
-            <div class="kcol-head">运输中 · IN TRANSIT <span class="count">2</span></div>
-            <div class="kcard blue">
-              <div class="kcard-id">CONTRACT · 76009</div>
-              <div class="kcard-eq">Forklift · 5000lb</div>
-              <div class="kcard-meta"><span>Steve · 在途</span><span>ETA 11:00</span></div>
-            </div>
-            <div class="kcard blue">
-              <div class="kcard-id">CONTRACT · 76011</div>
-              <div class="kcard-eq">Boom Lift · 40ft</div>
-              <div class="kcard-meta"><span>Mark · 在途</span><span>ETA 11:30</span></div>
-            </div>
-          </div>
-          <div class="kcol" data-col="done">
-            <div class="kcol-head">已送达 · DELIVERED <span class="count">2</span></div>
-            <div class="kcard green">
-              <div class="kcard-id">CONTRACT · 76002</div>
-              <div class="kcard-eq">Bulldozer · D6</div>
-              <div class="kcard-meta"><span>Steve · 已签收</span><span>9:05 AM</span></div>
-            </div>
-            <div class="kcard green">
-              <div class="kcard-id">CONTRACT · 76005</div>
-              <div class="kcard-eq">Light Tower</div>
-              <div class="kcard-meta"><span>Kenny · 已签收</span><span>9:20 AM</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 状态机 + 司机App -->
-      <div class="disp-grid" style="margin-top:24px">
-        <div class="card">
-          <div class="card-title"><span class="dot"></span>STATE MACHINE · 调度状态机</div>
-          <svg class="sm-svg" viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <marker id="smArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#4d9fff"/>
-              </marker>
-              <marker id="smArrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
-              </marker>
-            </defs>
-
-            <!-- 状态节点 -->
-            <!-- 待调度 -->
-            <g>
-              <rect x="20" y="50" width="120" height="60" fill="#252b3a" stroke="#ffcc4d" stroke-width="1.5"/>
-              <text x="80" y="80" text-anchor="middle" class="sm-state">待调度</text>
-              <text x="80" y="98" text-anchor="middle" class="sm-sub">PENDING</text>
-            </g>
-            <!-- 已调度 -->
-            <g>
-              <rect x="220" y="50" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
-              <text x="280" y="80" text-anchor="middle" class="sm-state">已调度</text>
-              <text x="280" y="98" text-anchor="middle" class="sm-sub">DISPATCHED</text>
-            </g>
-            <!-- 在途取货 -->
-            <g>
-              <rect x="420" y="50" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
-              <text x="480" y="80" text-anchor="middle" class="sm-state">在途取货</text>
-              <text x="480" y="98" text-anchor="middle" class="sm-sub">ENROUTE PICK</text>
-            </g>
-            <!-- 已到分支 -->
-            <g>
-              <rect x="420" y="160" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
-              <text x="480" y="190" text-anchor="middle" class="sm-state">到分支</text>
-              <text x="480" y="208" text-anchor="middle" class="sm-sub">ON SITE · BRANCH</text>
-            </g>
-            <!-- 在途送达 -->
-            <g>
-              <rect x="220" y="160" width="120" height="60" fill="#252b3a" stroke="#4d9fff" stroke-width="1.5"/>
-              <text x="280" y="190" text-anchor="middle" class="sm-state">在途送达</text>
-              <text x="280" y="208" text-anchor="middle" class="sm-sub">ENROUTE DELIVER</text>
-            </g>
-            <!-- 已到现场 -->
-            <g>
-              <rect x="20" y="160" width="120" height="60" fill="#252b3a" stroke="#4ade80" stroke-width="1.5"/>
-              <text x="80" y="190" text-anchor="middle" class="sm-state">到现场</text>
-              <text x="80" y="208" text-anchor="middle" class="sm-sub">ON SITE · CUSTOMER</text>
-            </g>
-            <!-- 已送达 -->
-            <g>
-              <rect x="20" y="270" width="120" height="60" fill="#252b3a" stroke="#4ade80" stroke-width="1.5"/>
-              <text x="80" y="300" text-anchor="middle" class="sm-state">已送达</text>
-              <text x="80" y="318" text-anchor="middle" class="sm-sub">DELIVERED</text>
-            </g>
-            <!-- 异常 -->
-            <g>
-              <rect x="220" y="270" width="120" height="60" fill="#252b3a" stroke="#ff5c5c" stroke-width="1.5"/>
-              <text x="280" y="300" text-anchor="middle" class="sm-state">异常/改派</text>
-              <text x="280" y="318" text-anchor="middle" class="sm-sub">EXCEPTION</text>
-            </g>
-
-            <!-- 状态转移箭头 -->
-            <!-- 待调度 → 已调度 (拖放) -->
-            <path class="sm-arrow" d="M 140,80 L 220,80" marker-end="url(#smArrow)"/>
-            <text x="180" y="74" text-anchor="middle" class="sm-sub" fill="#4d9fff">拖放</text>
-            <!-- 已调度 → 在途取货 (司机接单) -->
-            <path class="sm-arrow auto" d="M 340,80 L 420,80" marker-end="url(#smArrow)"/>
-            <text x="380" y="74" text-anchor="middle" class="sm-sub" fill="#4d9fff">接单</text>
-            <!-- 在途取货 → 到分支 -->
-            <path class="sm-arrow auto" d="M 480,110 L 480,160" marker-end="url(#smArrow)"/>
-            <text x="500" y="138" class="sm-sub" fill="#4d9fff">到达</text>
-            <!-- 到分支 → 在途送达 -->
-            <path class="sm-arrow auto" d="M 420,190 L 340,190" marker-end="url(#smArrow)"/>
-            <text x="380" y="184" text-anchor="middle" class="sm-sub" fill="#4d9fff">装车出发</text>
-            <!-- 在途送达 → 到现场 -->
-            <path class="sm-arrow auto" d="M 220,190 L 140,190" marker-end="url(#smArrow)"/>
-            <text x="180" y="184" text-anchor="middle" class="sm-sub" fill="#4d9fff">到达</text>
-            <!-- 到现场 → 已送达 (签收) -->
-            <path class="sm-arrow" d="M 80,220 L 80,270" marker-end="url(#smArrowAmber)" stroke="#ffb347"/>
-            <text x="100" y="248" class="sm-sub" fill="#ffb347">签收</text>
-            <!-- 任意状态 → 异常 -->
-            <path class="sm-arrow" d="M 280,220 L 280,270" stroke="#ff5c5c" stroke-dasharray="3 3" marker-end="url(#smArrow)"/>
-            <text x="298" y="250" class="sm-sub" fill="#ff5c5c">改派/损坏</text>
-            <!-- 异常 → 待调度 (回流) -->
-            <path class="sm-arrow" d="M 220,300 Q 100,300 80,110" stroke="#ff5c5c" stroke-dasharray="2 4" marker-end="url(#smArrow)" opacity="0.6"/>
-            <text x="140" y="270" class="sm-sub" fill="#ff5c5c">重新调度</text>
-
-            <!-- 标识:虚线=自动 -->
-            <text x="380" y="335" text-anchor="middle" class="sm-sub" fill="#5c6370">虚线 = 司机 App 自动触发 ·  实线 = 调度员手动操作</text>
-          </svg>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span class="dot"></span>DRIVER APP · 司机应用流程</div>
-          <div class="app-flow">
-            <div class="app-step">
-              <div class="num">STEP 01</div>
-              <div class="nm">任务通知</div>
-              <div class="ds">My Tasks 收到推送,展示取送地点、卡车号、合同号</div>
-            </div>
-            <div class="app-step">
-              <div class="num">STEP 02</div>
-              <div class="nm">在途</div>
-              <div class="ds">点击 In Route,状态实时回传调度看板</div>
-            </div>
-            <div class="app-step">
-              <div class="num">STEP 03</div>
-              <div class="nm">到场</div>
-              <div class="ds">On Site 触发 Smart Sheets,带必填项红点提示</div>
-            </div>
-            <div class="app-step">
-              <div class="num">STEP 04</div>
-              <div class="nm">拍照取证</div>
-              <div class="ds">现场照片、损坏照片,带时间+地理戳</div>
-            </div>
-            <div class="app-step">
-              <div class="num">STEP 05</div>
-              <div class="nm">签名提交</div>
-              <div class="ds">客户电子签名,提交完成取送,离线可缓存</div>
-            </div>
-          </div>
-          <div style="margin-top:18px;padding:14px;background:var(--bg-elev-2);border-left:2px solid var(--accent-amber)">
-            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent-amber);letter-spacing:1.5px;margin-bottom:6px">REMARK · 关键能力</div>
-            <div style="font-size:12px;color:var(--text-muted);line-height:1.6">同一 App 兼容司机与移动技工;离线工作 + 联网自动同步;Smart Sheets 必填项可配置,保证证据链完整。</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 三大特性 -->
-      <div class="card" style="margin-top:24px">
-        <div class="card-title"><span class="dot"></span>KEY CAPABILITIES · 三大核心能力</div>
-        <div class="feat-grid">
-          <div class="feat">
-            <div class="ft-h">利用率优先</div>
-            <ul>
-              <li>设备闲置即损失,以 uptime 为核心 KPI</li>
-              <li>地图视图定位闲置设备与司机路径</li>
-              <li>顺路附加任务,降低空驶</li>
-              <li>回收即建工单,快速翻新再出租</li>
-            </ul>
-          </div>
-          <div class="feat">
-            <div class="ft-h">多视图排程</div>
-            <ul>
-              <li>日 / 3 天 / 周 / 月多维度排班</li>
-              <li>休假/可用状态可视化</li>
-              <li>按分支或全司机筛选</li>
-              <li>预调度下周配送(暂不通知司机)</li>
-            </ul>
-          </div>
-          <div class="feat">
-            <div class="ft-h">第三方物流</div>
-            <ul>
-              <li>第三方司机可设为系统用户跟踪</li>
-              <li>URL 链接发送路线到外部公司</li>
-              <li>系统计算路线距离核对附加费</li>
-              <li>9 月试点 AI 自动调度(历史路线学习)</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-  </main>
 </div>
 
-<footer>
-  <div><span class="blink"></span>RENDERED · LOCAL SVG vector · interactive tabs</div>
-  <div>RentalMan Visualization · 基于演示纪要整理 · 2026-09-01</div>
-</footer>
+<div class="modal" id="modal"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-  // Tab 切换
-  const tabs = document.querySelectorAll('.tab-btn');
-  const panels = document.querySelectorAll('.panel');
-  tabs.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.tab;
-      tabs.forEach(b => b.classList.toggle('active', b === btn));
-      panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
-      // 切换时重启动画
-      const active = document.getElementById('panel-' + target);
-      active.style.animation = 'none';
-      void active.offsetWidth;
-      active.style.animation = '';
-    });
-  });
+const ACCOUNTS = {
+  CN:{name:'大陆账套',co:'大陆公司 A',color:'#1f5fd6'},
+  HK:{name:'香港账套',co:'香港公司 B',color:'#b06a12'},
+  SA:{name:'沙特账套',co:'沙特公司 C',color:'#0e8a6a'}
+};
+const MENUS = {
+  CN:[
+    {type:'group',g:'采购管理',ic:'purchase',children:[
+      {k:'inquiry',t:'询价招标'},
+      {k:'purchase',t:'采购订单',badge:1},
+      {k:'pnotice',t:'采购发货通知单'},
+      {k:'preceive',t:'采购验收入库单'}
+    ]},
+    {type:'group',g:'销售管理',ic:'sales',children:[
+      {k:'workbench',t:'销售发货工作台',badge:3},
+      {k:'sales',t:'销售订单',badge:2},
+      {k:'delivery',t:'销售发货申请单',badge:1},
+      {k:'sout',t:'销售出库单'}
+    ]}
+  ],
+  HK:[
+    {type:'group',g:'采购管理',ic:'purchase',children:[
+      {k:'purchase',t:'采购订单'},
+      {k:'preceive',t:'采购验收入库单'}
+    ]},
+    {type:'group',g:'销售管理',ic:'sales',children:[
+      {k:'sales',t:'销售订单'},
+      {k:'sout',t:'销售出库单'}
+    ]}
+  ],
+  SA:[
+    {k:'flow',t:'流程说明',type:'single'},
+    {type:'group',g:'资产配置',ic:'accplan',children:[
+      {k:'accplan',t:'资产配置计划单',badge:1}
+    ]},
+    {type:'group',g:'采购管理',ic:'purchase',children:[
+      {k:'purchase',t:'采购订单'},
+      {k:'pnotice',t:'采购发货通知单'},
+      {k:'preceive',t:'采购验收入库单'}
+    ]}
+  ]
+};
+const ICONS = {
+  dashboard:'<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>',
+  purchase:'<path d="M4 6h16l-2 9H6L4 6z"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  sales:'<path d="M4 19V5m0 14h16M8 15l3-4 3 2 4-6"/>',
+  delivery:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.3"/><circle cx="17.5" cy="18" r="1.3"/>',
+  workbench:'<path d="M4 5h16v4H4zM4 11h16v3H4zM4 16h16v3H4z"/>',
+  accplan:'<path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/>',
+  inquiry:'<path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3"/>',
+  pnotice:'<path d="M4 4h16v12H4zM8 20h8M12 16v4"/><path d="M16 8l-2.5 2.5L12 9l-2 2"/>',
+  preceive:'<path d="M4 6h16v12H4zM4 10h16M9 14h6"/>',
+  sout:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18.5" r="1.3"/><circle cx="17.5" cy="18.5" r="1.3"/>',
+  check:'<path d="M20 6L9 17l-5-5"/>',
+  flow:'<path d="M4 4h7v5H4zM13 15h7v5h-7zM7.5 9v4.5h5.5M13 17.5H7.5"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/>',
+  transit:'<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>'
+};
+const icon=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]||''}</svg>`;
 
-  // 架构图节点 ↔ 图例联动
-  const legendItems = document.querySelectorAll('.legend-item');
-  function highlightLegend(id){
-    legendItems.forEach(li => li.classList.toggle('hot', li.dataset.id == id));
-    setTimeout(() => legendItems.forEach(li => li.classList.remove('hot')), 2000);
+const DB = {
+  accplan:[
+    {id:'AP-2026-001',date:'2026-11-28',status:'执行中',st:'warning',customer:'沙特公司 C',
+     devType:'新设备',mode:'跨国采购',items:'8米电动剪叉车 ×20 / 22米曲臂车 ×10',supp:'铭牌、T-box、SIM',
+     plan:2860000,actual:2912000,step:3,deliveryStd:'交付标准_V2.pdf（附件）',reviewDate:'2026-11-29',reviewComment:'按跨国采购执行；供应商需按铭牌、T-box、SIM 配套交付，交付标准见附件 V2。',
+     down:{acc:'CN',t:'inquiry',id:'RFQ-CN-2026001'},
+     lines:[
+       {no:1,model:'8米电动剪叉车',qty:'20 台',supp:'铭牌、T-box、SIM',mode:'跨国采购'},
+       {no:2,model:'22米曲臂车',qty:'10 台',supp:'铭牌',mode:'跨国采购'}
+     ]},
+    {id:'AP-2026-002',date:'2026-12-02',status:'评审中',st:'info',customer:'沙特公司 C',
+     devType:'二手设备',mode:'',items:'10米曲臂车 ×8',supp:'铭牌',
+     plan:980000,actual:0,step:2,deliveryStd:'—',
+     down:{acc:'CN',t:'sales',id:'SO-CN-2026006'},
+     lines:[{no:1,model:'10米曲臂车',qty:'8 台',supp:'铭牌',mode:'待评审'}]},
+    {id:'AP-2026-003',date:'2026-11-15',status:'已完成',st:'success',customer:'沙特公司 C',
+     devType:'二手设备',mode:'跨国调拨',items:'6米电动剪叉车 ×15',supp:'无',
+     plan:1120000,actual:1098000,step:4,deliveryStd:'交付标准_V1.pdf（附件）',reviewDate:'2026-11-16',reviewComment:'按跨国调拨执行；交付标准 V1 已归集，验收以沙特达曼仓实收数量为准。',
+     down:{acc:'CN',t:'sales',id:'SO-CN-2026008'},
+     lines:[{no:1,model:'6米电动剪叉车',qty:'15 台',supp:'无',mode:'跨国调拨'}]}
+  ],
+  purchase:{
+    CN:[
+      {id:'PO-CN-2026001',date:'2026-11-10',status:'已入库',st:'success',amt:'¥2,860,000',
+       orderStatus:'已入库',type:'设备采购',company:'大陆公司 A',ourContact:'陈工',ourPhone:'138****2211',
+       party:'供应商 D',contact:'王经理',phone:'139****6688',
+       invoiceType:'增值税电子专用发票',taxRate:'13%',currency:'人民币',
+       amtTax:'¥2,860,000',amtNoTax:'¥2,530,973.45',warranty:'365 天',
+       extraFee:'无',deposit:'有',depositRatio:'5%',depositAmt:'¥143,000',
+       relatedParty:'N',contractAmt:'¥2,860,000',inquiryNo:'RFQ-CN-2026001',bondAmt:'¥0',
+       remark:'新设备整机进口，铭牌与 T-box 由供应商出厂预装并随机交付',
+       lines:[
+         {no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米柴油',qty:'10',unit:'台',priceTax:'¥120,000',subTax:'¥1,200,000',priceNoTax:'¥106,194.69',subNoTax:'¥1,061,946.9',remark:'巴西新增配置'},
+         {no:2,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',qty:'20',unit:'台',priceTax:'¥83,000',subTax:'¥1,660,000',priceNoTax:'¥73,451.33',subNoTax:'¥1,469,026.55',remark:'标准配置'}
+       ]},
+      {id:'PO-CN-2026002',date:'2026-12-01',status:'已生效',st:'info',amt:'¥980,000',
+       orderStatus:'已生效',type:'设备采购',company:'大陆公司 A',ourContact:'陈工',ourPhone:'138****2211',
+       party:'供应商 D',contact:'王经理',phone:'139****6688',
+       invoiceType:'增值税电子专用发票',taxRate:'13%',currency:'人民币',
+       amtTax:'¥980,000',amtNoTax:'¥867,256.64',warranty:'365 天',
+       extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+       relatedParty:'N',contractAmt:'¥980,000',inquiryNo:'RFQ-CN-2026002',bondAmt:'¥0',
+       remark:'',
+       lines:[
+         {no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0410',desc:'10米柴油',qty:'8',unit:'台',priceTax:'¥122,500',subTax:'¥980,000',priceNoTax:'¥108,407.08',subNoTax:'¥867,256.64',remark:'沙特高温配置'}
+       ]}
+    ],
+    HK:[
+      {id:'PO-HK-2026001',date:'2026-11-12',status:'已完成',st:'success',amt:'¥1,880,000',
+       orderStatus:'已完成',type:'中转采购',company:'香港公司 B',ourContact:'Leung',ourPhone:'+852 ****3388',
+       party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+       invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+       amtTax:'¥1,880,000',amtNoTax:'¥1,663,716.81',warranty:'365 天',
+       extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+       relatedParty:'Y',contractAmt:'¥1,880,000',inquiryNo:'—',bondAmt:'¥0',
+       remark:'香港中转单据，仅做账务流转，实物不经过香港',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动 二手',qty:'20',unit:'台',priceTax:'¥94,000',subTax:'¥1,880,000',priceNoTax:'¥83,185.84',subNoTax:'¥1,663,716.81',remark:'—'}
+       ]}
+    ],
+    SA:[
+      {id:'PO-SA-2026001',date:'2026-11-14',status:'已入库',st:'success',amt:'¥3,120,000',
+       orderStatus:'已入库',type:'跨国采购',company:'沙特公司 C',ourContact:'Ahmed',ourPhone:'+966 5****8899',
+       party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+       invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+       amtTax:'¥3,120,000',amtNoTax:'¥2,761,061.95',warranty:'365 天',
+       extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+       relatedParty:'Y',contractAmt:'¥3,120,000',inquiryNo:'—',bondAmt:'¥0',
+       remark:'',
+       lines:[
+         {no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米柴油',qty:'10',unit:'台',priceTax:'¥120,000',subTax:'¥1,200,000',priceNoTax:'¥106,194.69',subNoTax:'¥1,061,946.9',remark:'—'},
+         {no:2,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',qty:'20',unit:'台',priceTax:'¥96,000',subTax:'¥1,920,000',priceNoTax:'¥84,955.75',subNoTax:'¥1,699,115.04',remark:'—'}
+       ]}
+    ]
+  },
+  sales:{
+    CN:[
+      {id:'SO-CN-2026001',ship:{step:6,bookNo:'SOBK2026111201',vessel:'COSCO RIVER / 021E',etd:'2026-11-20',eta:'2026-12-05',bl:'COSU6621338890',decl:'DEC-SA-20261202',atd:'2026-11-21',cleared:'2026-12-08'},date:'2026-11-12',status:'已出库',st:'success',amt:'¥1,720,000',
+       customer:'沙特公司 C',prod:'二手设备 8米电动剪叉车',hk:false,
+       bizDept:'海外事业部',bizUnit:'销售一部',outlet:'上海直营店',creator:'Le Minh',
+       company:'大陆公司 A',orderDate:'2026-11-12',country:'沙特阿拉伯',isHK:'否',
+       transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'PO-SA-2026006',
+       currency:'CNY',consigneeCurrency:'USD',
+       shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-11-18',
+       consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+       lines:[
+         {no:1,code:'EQ-0001',host:'B200043879',cate:'设备',st:'已装船',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',brand:'吉尼(Genie)',hours:'0.74',year:'2020'},
+         {no:2,code:'EQ-0002',host:'B200043880',cate:'设备',st:'已装船',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',brand:'吉尼(Genie)',hours:'0.68',year:'2020'}
+       ]},
+      {id:'SO-CN-2026002',ship:{step:1,bookNo:'SOBK2026120301',vessel:'—',etd:'2026-12-24',eta:'2027-01-12',bl:'—',decl:'—',atd:'—',cleared:'—'},date:'2026-12-03',status:'待下推',st:'warning',amt:'¥1,150,000',
+       customer:'沙特公司 C',prod:'二手设备 6米电动剪叉车',hk:true,
+       bizDept:'海外事业部',bizUnit:'销售二部',outlet:'上海直营店',creator:'Le Minh',
+       company:'大陆公司 A',orderDate:'2026-12-03',country:'沙特阿拉伯',isHK:'是',
+       transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'—',
+       currency:'CNY',consigneeCurrency:'USD',
+       shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-12-20',
+       consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+       lines:[
+         {no:1,code:'EQ-0011',host:'B200044121',cate:'设备',st:'未装船',prodName:'6米电动剪叉车 二手',model:'1930ES',brand:'吉尼(Genie)',hours:'1.12',year:'2019'},
+         {no:2,code:'EQ-0012',host:'B200044122',cate:'设备',st:'未装船',prodName:'6米电动剪叉车 二手',model:'1930ES',brand:'吉尼(Genie)',hours:'0.96',year:'2019'}
+       ]}
+    ],
+    HK:[
+      {id:'SO-HK-2026001',hkDoc:true,date:'2026-11-13',status:'已完成',st:'success',amt:'¥1,880,000',
+       customer:'沙特公司 C',prod:'中转 二手设备 8米电动剪叉车',hk:false,
+       bizDept:'海外事业部',bizUnit:'中转业务组',outlet:'香港中转点',creator:'Leung',
+       company:'香港公司 B',orderDate:'2026-11-13',country:'沙特阿拉伯',isHK:'否',
+       transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'PO-HK-2026001',
+       currency:'CNY',consigneeCurrency:'USD',
+       shipMethod:'我方物流',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-11-16',
+       consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+       lines:[
+         {no:1,code:'EQ-0001',host:'B200043879',cate:'设备',st:'已完成',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',brand:'吉尼(Genie)',hours:'0.74',year:'2020'},
+         {no:2,code:'EQ-0002',host:'B200043880',cate:'设备',st:'已完成',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',brand:'吉尼(Genie)',hours:'0.68',year:'2020'}
+       ]}
+    ],
+    SA:[
+      {id:'SO-SA-2026001',date:'2026-11-18',status:'已出库',st:'success',amt:'¥2,050,000',
+       customer:'沙特本地客户 E',prod:'8米电动剪叉车 新车',hk:false,
+       bizDept:'海外事业部',bizUnit:'沙特销售部',outlet:'达曼营业店',creator:'Ahmed',
+       company:'沙特公司 C',orderDate:'2026-11-18',country:'沙特阿拉伯',isHK:'否',
+       transitType:'新设备',tradeArea:'中东',consigneeCompany:'沙特本地客户 E',purchaseOrderNo:'—',
+       currency:'SAR',consigneeCurrency:'SAR',
+       shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'EXW',receiveTradeTerms:'EXW',availableDate:'2026-11-20',
+       consignee:'Faisal',consigneePhone:'+966 5****7711',address:'达曼工业城 4 号街',
+       lines:[
+         {no:1,code:'EQ-SA-0001',host:'B300011201',cate:'设备',st:'已出库',prodName:'8米电动剪叉车 新车',model:'GTJZ-08',brand:'吉尼(Genie)',hours:'0.00',year:'2026'},
+         {no:2,code:'EQ-SA-0002',host:'B300011202',cate:'设备',st:'已出库',prodName:'8米电动剪叉车 新车',model:'GTJZ-08',brand:'吉尼(Genie)',hours:'0.00',year:'2026'}
+       ]},
+      {id:'SO-SA-2026002',date:'2026-12-05',status:'已生效',st:'info',amt:'¥1,360,000',
+       customer:'沙特本地客户 F',prod:'22米直臂车 新车',hk:false,
+       bizDept:'海外事业部',bizUnit:'沙特销售部',outlet:'利雅得营业店',creator:'Ahmed',
+       company:'沙特公司 C',orderDate:'2026-12-05',country:'沙特阿拉伯',isHK:'否',
+       transitType:'新设备',tradeArea:'中东',consigneeCompany:'沙特本地客户 F',purchaseOrderNo:'—',
+       currency:'SAR',consigneeCurrency:'SAR',
+       shipMethod:'我方物流',receiveMethod:'我方配送',tradeTerms:'DAP',receiveTradeTerms:'DAP',availableDate:'2026-12-25',
+       consignee:'Khalid',consigneePhone:'+966 5****6622',address:'利雅得工业区 9 号仓库',
+       lines:[
+         {no:1,code:'EQ-SA-0011',host:'B300012501',cate:'设备',st:'未发货',prodName:'22米直臂车 新车',model:'S-45',brand:'吉尼(Genie)',hours:'0.00',year:'2026'}
+       ]}
+    ]
+  },
+  delivery:{
+    CN:[
+      {id:'FHSQ202612080001',order:'SO-CN-2026002',date:'2026-12-04',status:'待发货',st:'info',
+       qty:'15 台',received:'0 台',warehouse:'上海二号仓',
+       createdAt:'2026-12-04 09:15:08',applicant:'李工',salesman:'李工',
+       outlet:'第1区（上海直营）',bizDept:'海外事业部',company:'大陆公司 A',
+       saleMode:'二手设备销售',currency:'CNY',tradeType:'国内贸易',deviceType:'二手设备',
+       applyDate:'2026-12-04',shipMethod:'自提',
+       customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+       address:'上海港保税区二号仓',
+       lines:[
+         {no:1,cate:'设备',prodName:'6米电动剪叉车',vendorModel:'1930ES',code:'EQ-0011',host:'B200044121',applyQty:'8',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'},
+         {no:2,cate:'设备',prodName:'6米电动剪叉车',vendorModel:'1930ES',code:'EQ-0012',host:'B200044122',applyQty:'7',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'}
+       ]},
+      {id:'FHSQ202612080002',order:'SO-CN-2026001',date:'2026-11-12',status:'部分交接',st:'warning',
+       qty:'20 台',received:'18 台',warehouse:'上海一号仓',
+       createdAt:'2026-11-12 10:22:20',applicant:'张三',salesman:'张三',
+       outlet:'第1区（上海直营）',bizDept:'海外事业部',company:'大陆公司 A',
+       saleMode:'二手设备销售',currency:'CNY',tradeType:'国内贸易',deviceType:'二手设备',
+       applyDate:'2026-11-12',shipMethod:'自提',
+       customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+       address:'上海港保税区一号仓',
+       lines:[
+         {no:1,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'1930ES',code:'EQ-0001',host:'B200043879',applyQty:'10',waitQty:'0',dispatchedQty:'10',receivedQty:'10',unit:'台'},
+         {no:2,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'1930ES',code:'EQ-0002',host:'B200043880',applyQty:'10',waitQty:'0',dispatchedQty:'10',receivedQty:'8',unit:'台'}
+       ]}
+    ],
+    HK:[
+      {id:'FHSQ202611130001',order:'SO-HK-2026001',date:'2026-11-13',status:'已完成',st:'success',
+       qty:'20 台',received:'20 台',warehouse:'香港中转仓',
+       createdAt:'2026-11-13 11:08:40',applicant:'Leung',salesman:'Leung',
+       outlet:'香港中转点',bizDept:'中转业务组',company:'香港公司 B',
+       saleMode:'二手设备销售',currency:'CNY',tradeType:'转口贸易',deviceType:'二手设备',
+       applyDate:'2026-11-13',shipMethod:'我方物流',
+       customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+       address:'香港葵涌中转仓',
+       lines:[
+         {no:1,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'1930ES',code:'EQ-0001',host:'B200043879',applyQty:'10',waitQty:'0',dispatchedQty:'10',receivedQty:'10',unit:'台'},
+         {no:2,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'1930ES',code:'EQ-0002',host:'B200043880',applyQty:'10',waitQty:'0',dispatchedQty:'10',receivedQty:'10',unit:'台'}
+       ]}
+    ],
+    SA:[
+      {id:'FHSQ202611180001',order:'SO-SA-2026001',date:'2026-11-18',status:'已完成',st:'success',
+       qty:'6 台',received:'6 台',warehouse:'沙特达曼仓',
+       createdAt:'2026-11-18 14:32:11',applicant:'Ahmed',salesman:'Ahmed',
+       outlet:'达曼营业店',bizDept:'沙特销售部',company:'沙特公司 C',
+       saleMode:'新设备销售',currency:'SAR',tradeType:'国内贸易',deviceType:'新设备',
+       applyDate:'2026-11-18',shipMethod:'自提',
+       customer:'沙特本地客户 E',consignee:'Faisal',consigneePhone:'+966 5****7711',
+       address:'达曼工业城 4 号街',
+       lines:[
+         {no:1,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'1930ES',code:'EQ-SA-0001',host:'B300011201',applyQty:'3',waitQty:'0',dispatchedQty:'3',receivedQty:'3',unit:'台'},
+         {no:2,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'1930ES',code:'EQ-SA-0002',host:'B300011202',applyQty:'3',waitQty:'0',dispatchedQty:'3',receivedQty:'3',unit:'台'}
+       ]},
+      {id:'FHSQ202612060001',order:'SO-SA-2026002',date:'2026-12-06',status:'待发货',st:'info',
+       qty:'4 台',received:'0 台',warehouse:'沙特达曼仓',
+       createdAt:'2026-12-06 08:20:05',applicant:'Ahmed',salesman:'Ahmed',
+       outlet:'利雅得营业店',bizDept:'沙特销售部',company:'沙特公司 C',
+       saleMode:'新设备销售',currency:'SAR',tradeType:'国内贸易',deviceType:'新设备',
+       applyDate:'2026-12-06',shipMethod:'我方物流',
+       customer:'沙特本地客户 F',consignee:'Khalid',consigneePhone:'+966 5****6622',
+       address:'利雅得工业区 9 号仓库',
+       lines:[
+         {no:1,cate:'设备',prodName:'22米直臂车',vendorModel:'S-45',code:'EQ-SA-0011',host:'B300012501',applyQty:'4',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'}
+       ]}
+    ]
+  },
+  inquiry:{
+    CN:[
+      {id:'RFQ-CN-2026001',date:'2026-10-28',status:'已定标',st:'success',
+       supplier:'供应商 D',scope:'8米电动剪叉车 20台 / 22米曲臂车 10台',
+       company:'大陆公司 A',currency:'人民币',inquiryType:'邀请招标',deadline:'2026-11-05',
+       contact:'王经理',phone:'139****6688',winner:'供应商 D',
+       lines:[
+         {no:1,model:'EG0203-ZG-0133',desc:'22米柴油曲臂车',qty:'10',unit:'台',priceTax:'¥120,000',priceNoTax:'¥106,194.69',remark:'含 3 年质保'},
+         {no:2,model:'EG0203-ZG-0208',desc:'8米电动剪叉车',qty:'20',unit:'台',priceTax:'¥83,000',priceNoTax:'¥73,451.33',remark:'含 3 年质保'}
+       ]},
+      {id:'RFQ-CN-2026002',date:'2026-12-01',status:'已定标',st:'success',
+       supplier:'供应商 D',scope:'10米曲臂车 8台',
+       company:'大陆公司 A',currency:'人民币',inquiryType:'邀请招标',deadline:'2026-12-10',
+       contact:'王经理',phone:'139****6688',winner:'供应商 D',
+       lines:[
+         {no:1,model:'EG0203-ZG-0410',desc:'10米柴油曲臂车',qty:'8',unit:'台',priceTax:'¥122,500',priceNoTax:'¥108,407.08',remark:'待技术评审'}
+       ]}
+    ]
+  },
+  pnotice:{
+    CN:[
+      {id:'PN-CN-2026001',date:'2026-11-08',status:'已通知',st:'success',
+       order:'PO-CN-2026001',party:'供应商 D',company:'大陆公司 A',
+       qty:'30 台',unit:'台',expectDate:'2026-11-10',shipMethod:'供应商送货',
+       warehouse:'上海一号仓',contact:'王经理',phone:'139****6688',remark:'分两批发货：8米电动剪叉车 20 台已发，22米曲臂车 10 台待发',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',qty:'20',unit:'台',expectDate:'2026-11-10',remark:'首批已到'},
+         {no:2,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米柴油',qty:'10',unit:'台',expectDate:'2026-11-10',remark:'次批'}
+       ]},
+      {id:'PN-CN-2026002',date:'2026-12-02',status:'待通知',st:'info',
+       order:'PO-CN-2026002',party:'供应商 D',company:'大陆公司 A',
+       qty:'8 台',unit:'台',expectDate:'2026-12-15',shipMethod:'供应商送货',
+       warehouse:'上海二号仓',contact:'王经理',phone:'139****6688',remark:'',
+       lines:[
+         {no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0410',desc:'10米柴油',qty:'8',unit:'台',expectDate:'2026-12-15',remark:'沙特高温配置'}
+       ]}
+    ],
+    HK:[
+      {id:'PN-HK-2026001',date:'2026-11-11',status:'已完成',st:'success',
+       order:'PO-HK-2026001',party:'大陆公司 A',company:'香港公司 B',
+       qty:'20 台',unit:'台',expectDate:'2026-11-12',shipMethod:'我方物流',
+       warehouse:'香港中转仓',contact:'陈工',phone:'138****2211',remark:'仅账务流转',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动 二手',qty:'20',unit:'台',expectDate:'2026-11-12',remark:'—'}
+       ]}
+    ],
+    SA:[
+      {id:'PN-SA-2026001',date:'2026-11-13',status:'已完成',st:'success',
+       order:'PO-SA-2026001',party:'大陆公司 A',company:'沙特公司 C',
+       qty:'30 台',unit:'台',expectDate:'2026-11-14',shipMethod:'国际海运',
+       warehouse:'沙特达曼仓',contact:'陈工',phone:'138****2211',remark:'',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',qty:'20',unit:'台',expectDate:'2026-11-14',remark:'—'},
+         {no:2,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米柴油',qty:'10',unit:'台',expectDate:'2026-11-14',remark:'—'}
+       ]}
+    ]
+  },
+  preceive:{
+    CN:[
+      {id:'PR-CN-2026001',date:'2026-11-10',status:'已入库',st:'success',
+       order:'PO-CN-2026001',notice:'PN-CN-2026001',party:'供应商 D',
+       warehouse:'上海一号仓',qty:'30 台',unit:'台',qc:'合格',
+       inspector:'质检员 刘工',remark:'8米电动剪叉车 20 台与 22米曲臂车 10 台分批验收，外观无磕碰，随机资料齐全',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',planQty:'20',realQty:'20',unit:'台',qc:'合格'},
+         {no:2,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米柴油',planQty:'10',realQty:'10',unit:'台',qc:'合格'}
+       ]}
+    ],
+    HK:[
+      {id:'PR-HK-2026001',date:'2026-11-12',status:'已完成',st:'success',
+       order:'PO-HK-2026001',notice:'PN-HK-2026001',party:'大陆公司 A',
+       warehouse:'香港中转仓',qty:'20 台',unit:'台',qc:'合格',
+       inspector:'Leung',remark:'仅账务流转，无实物移动',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动 二手',planQty:'20',realQty:'20',unit:'台',qc:'合格'}
+       ]}
+    ],
+    SA:[
+      {id:'PR-SA-2026001',date:'2026-11-14',status:'已入库',st:'success',
+       order:'PO-SA-2026001',notice:'PN-SA-2026001',party:'大陆公司 A',
+       warehouse:'沙特达曼仓',qty:'30 台',unit:'台',qc:'合格',
+       inspector:'Ahmed',remark:'',
+       lines:[
+         {no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',planQty:'20',realQty:'20',unit:'台',qc:'合格'},
+         {no:2,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米柴油',planQty:'10',realQty:'10',unit:'台',qc:'合格'}
+       ]}
+    ]
+  },
+  sout:{
+    CN:[
+      {id:'SOut-CN-2026001',date:'2026-11-12',status:'已出库',st:'success',
+       order:'SO-CN-2026001',delivery:'FHSQ202612080002',customer:'沙特公司 C',
+       warehouse:'上海一号仓',qty:'20 台',unit:'台',shipMethod:'自提',
+       operator:'钱工',remark:'',
+       lines:[
+         {no:1,code:'EQ-0001',host:'B200043879',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',qty:'10',unit:'台',warehouse:'上海一号仓'},
+         {no:2,code:'EQ-0002',host:'B200043880',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',qty:'10',unit:'台',warehouse:'上海一号仓'}
+       ]},
+      {id:'SOut-CN-2026002',date:'2026-12-05',status:'待下推',st:'warning',
+       order:'SO-CN-2026002',delivery:'FHSQ202612080001',customer:'沙特公司 C',
+       warehouse:'上海二号仓',qty:'15 台',unit:'台',shipMethod:'自提',
+       operator:'钱工',remark:'该单标记香港中转，需在出库后下推香港账套单据',
+       lines:[
+         {no:1,code:'EQ-0011',host:'B200044121',prodName:'6米电动剪叉车 二手',model:'1930ES',qty:'8',unit:'台',warehouse:'上海二号仓'},
+         {no:2,code:'EQ-0012',host:'B200044122',prodName:'6米电动剪叉车 二手',model:'1930ES',qty:'7',unit:'台',warehouse:'上海二号仓'}
+       ]}
+    ],
+    HK:[
+      {id:'SOut-HK-2026001',date:'2026-11-13',status:'已完成',st:'success',
+       order:'SO-HK-2026001',delivery:'FHSQ202611130001',customer:'沙特公司 C',
+       warehouse:'香港中转仓',qty:'20 台',unit:'台',shipMethod:'我方物流',
+       operator:'Leung',remark:'仅账务流转',
+       lines:[
+         {no:1,code:'EQ-0001',host:'B200043879',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',qty:'10',unit:'台',warehouse:'香港中转仓'},
+         {no:2,code:'EQ-0002',host:'B200043880',prodName:'8米电动剪叉车 二手',model:'GTJZ-08',qty:'10',unit:'台',warehouse:'香港中转仓'}
+       ]}
+    ],
+    SA:[
+      {id:'SOut-SA-2026001',date:'2026-11-18',status:'已出库',st:'success',
+       order:'SO-SA-2026001',delivery:'FHSQ202611180001',customer:'沙特本地客户 E',
+       warehouse:'沙特达曼仓',qty:'6 台',unit:'台',shipMethod:'自提',
+       operator:'Ahmed',remark:'',
+       lines:[
+         {no:1,code:'EQ-SA-0001',host:'B300011201',prodName:'8米电动剪叉车 新车',model:'GTJZ-08',qty:'3',unit:'台',warehouse:'沙特达曼仓'},
+         {no:2,code:'EQ-SA-0002',host:'B300011202',prodName:'8米电动剪叉车 新车',model:'GTJZ-08',qty:'3',unit:'台',warehouse:'沙特达曼仓'}
+       ]}
+    ]
+  },
+  workbench:{
+    '发货待办':[
+      {id:'TFBJJTP0001',customer:'HORIZON CONSTRUCTION',salesman:'张三',company:'HORIZON CONSTRUCTION',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-09-22 00:00:00',order:'SO-CN-2026002'},
+      {id:'TFBJJTP0002',customer:'HORIZON CONSTRUCTION',salesman:'张三',company:'HORIZON CONSTRUCTION',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-09-22 00:00:00',order:'SO-CN-2026003'},
+      {id:'TFBJJTP0003',customer:'HORIZON CONSTRUCTION',salesman:'张三',company:'HORIZON CONSTRUCTION',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-09-22 00:00:00',order:'SO-CN-2026001'},
+      {id:'TFBJJTP0004',customer:'HORIZON CONSTRUCTION',salesman:'李四',company:'HORIZON CONSTRUCTION',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-09-22 00:00:00',order:'SO-CN-2026002'},
+      {id:'TFBJJTP0005',customer:'HORIZON CONSTRUCTION',salesman:'李四',company:'HORIZON CONSTRUCTION',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-09-22 00:00:00',order:'SO-CN-2026003'}
+    ],
+    '仓库打包待办':[
+      {id:'DBBJJTP0001',customer:'HORIZON CONSTRUCTION',salesman:'王工',company:'大陆公司 A',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-11-13 09:20:00',order:'SO-CN-2026001'},
+      {id:'DBBJJTP0002',customer:'HORIZON CONSTRUCTION',salesman:'王工',company:'大陆公司 A',bizDept:'海外事业部',costDept:'第1区（通用）',outlet:'通用店（上海嘉定）',shop:'通用店（上海嘉定）',createdAt:'2026-11-14 10:05:00',order:'SO-CN-2026001'}
+    ],
+    '订舱待办':[
+      {id:'FHSQ0001',status:'已审批',outlet:'第4区（阿曼）',customer:'HORIZON CONSTRUCTION',shipMethod:'我方物流',order:'SHXBJHTP2609030003',applicant:'张三',bizDept:'海外事业部',createdAt:'2026-09-22 00:00:00'},
+      {id:'FHSQ0002',status:'已审批',outlet:'第4区（阿曼）',customer:'HORIZON CONSTRUCTION',shipMethod:'我方物流',order:'SHXBJHTP2609030003',applicant:'张三',bizDept:'海外事业部',createdAt:'2026-09-22 00:00:00'},
+      {id:'FHSQ0003',status:'已审批',outlet:'第4区（阿曼）',customer:'HORIZON CONSTRUCTION',shipMethod:'我方物流',order:'SHXBJHTP2609030003',applicant:'张三',bizDept:'海外事业部',createdAt:'2026-09-22 00:00:00'},
+      {id:'FHSQ0004',status:'已审批',outlet:'第4区（阿曼）',customer:'HORIZON CONSTRUCTION',shipMethod:'我方物流',order:'SHXBJHTP2609030003',applicant:'李四',bizDept:'海外事业部',createdAt:'2026-09-22 00:00:00'},
+      {id:'FHSQ0005',status:'已审批',outlet:'第4区（阿曼）',customer:'HORIZON CONSTRUCTION',shipMethod:'我方物流',order:'SHXBJHTP2609030003',applicant:'李四',bizDept:'海外事业部',createdAt:'2026-09-22 00:00:00'}
+    ],
+    '仓库出库待办':[
+      {id:'SOut-CN-2026001',customer:'沙特公司 C',warehouse:'上海一号仓',qty:'20 台',applicant:'钱工',createdAt:'2026-11-15 10:05:00',order:'SO-CN-2026001'}
+    ]
   }
-  legendItems.forEach(li => {
-    li.addEventListener('click', () => highlightLegend(li.dataset.id));
+};
+
+/* ---- 演示数据集：二手设备 · 执行中计划单 AP-2026-004 全链路 ----
+   沙特资产配置计划单 →（跨国调拨）大陆销售订单 → 销售发货申请单 → 销售出库单
+   →（下推）沙特采购订单 → 采购发货通知单 → 采购验收入库单（沙特） */
+(function seedPlan004(){
+  DB.accplan.push({
+    id:'AP-2026-004',date:'2026-12-05',status:'执行中',st:'warning',customer:'沙特公司 C',
+    devType:'二手设备',mode:'跨国调拨',items:'12米曲臂车 ×10',supp:'铭牌、T-box',
+    plan:980000,actual:0,step:3,deliveryStd:'交付标准_V3.pdf（附件）',reviewDate:'2026-12-06',reviewComment:'按跨国调拨执行；二手设备需完成香港中转账务，交付标准见附件 V3。',
+    down:{acc:'CN',t:'sales',id:'SO-CN-2026003'},
+    lines:[{no:1,model:'12米曲臂车',qty:'10 台',supp:'铭牌、T-box',mode:'跨国调拨'}]
   });
 
-  // 看板卡片点击高亮 + 简易交互
-  const cards = document.querySelectorAll('.kcard');
-  cards.forEach(c => {
-    c.addEventListener('click', () => {
-      cards.forEach(x => x.style.boxShadow = '');
-      c.style.boxShadow = '0 0 0 2px var(--accent-amber)';
-      setTimeout(() => c.style.boxShadow = '', 1800);
-    });
+  /* 大陆 · 销售订单（跨国调拨承接单） */
+  DB.sales.CN.unshift({
+    id:'SO-CN-2026003',ship:{step:2,bookNo:'SOBK2026120704',vessel:'MSC ARIES / 045W',etd:'2026-12-27',eta:'2027-01-15',bl:'—',decl:'—',atd:'—',cleared:'—'},date:'2026-12-05',status:'待下推',st:'warning',amt:'¥1,050,000',
+    customer:'沙特公司 C',prod:'二手设备 12米曲臂车',hk:false,
+    bizDept:'海外事业部',bizUnit:'销售一部',outlet:'上海直营店',creator:'Le Minh',
+    company:'大陆公司 A',orderDate:'2026-12-05',country:'沙特阿拉伯',isHK:'否',
+    transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'PO-SA-2026003',
+    currency:'CNY',consigneeCurrency:'USD',
+    shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-12-12',
+    consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+    lines:[
+      {no:1,code:'EQ-0021',host:'B200044131',cate:'设备',st:'未装船',prodName:'12米曲臂车 二手',model:'Z-45/25',brand:'吉尼(Genie)',hours:'1.05',year:'2018'},
+      {no:2,code:'EQ-0022',host:'B200044132',cate:'设备',st:'未装船',prodName:'12米曲臂车 二手',model:'Z-45/25',brand:'吉尼(Genie)',hours:'0.92',year:'2018'}
+    ]
   });
 
-  // 自动循环演示:每隔几秒在状态机上脉冲一次
-  // (CSS 已有 dashflow 动画,无需额外 JS)
+  /* 大陆 · 销售发货申请单 */
+  DB.delivery.CN.unshift({
+    id:'FHSQ202612090001',order:'SO-CN-2026003',date:'2026-12-06',status:'待发货',st:'info',
+    qty:'10 台',received:'0 台',warehouse:'上海一号仓',
+    createdAt:'2026-12-06 09:40:12',applicant:'王工',salesman:'王工',
+    outlet:'第1区（上海直营）',bizDept:'海外事业部',company:'大陆公司 A',
+    saleMode:'二手设备销售',currency:'CNY',tradeType:'国内贸易',deviceType:'二手设备',
+    applyDate:'2026-12-06',shipMethod:'自提',
+    customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+    address:'上海港保税区一号仓',
+    lines:[
+      {no:1,cate:'设备',prodName:'12米曲臂车',vendorModel:'Z-45/25',code:'EQ-0021',host:'B200044131',applyQty:'6',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'},
+      {no:2,cate:'设备',prodName:'12米曲臂车',vendorModel:'Z-45/25',code:'EQ-0022',host:'B200044132',applyQty:'4',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'}
+    ]
+  });
+
+  /* 大陆 · 销售出库单 */
+  DB.sout.CN.unshift({
+    id:'SOut-CN-2026003',date:'2026-12-07',status:'待下推',st:'warning',
+    order:'SO-CN-2026003',delivery:'FHSQ202612090001',customer:'沙特公司 C',
+    warehouse:'上海一号仓',qty:'10 台',unit:'台',shipMethod:'自提',
+    operator:'钱工',remark:'二手设备跨国调拨，出库后下推沙特采购订单',
+    lines:[
+      {no:1,code:'EQ-0021',host:'B200044131',prodName:'12米曲臂车 二手',model:'Z-45/25',qty:'6',unit:'台',warehouse:'上海一号仓'},
+      {no:2,code:'EQ-0022',host:'B200044132',prodName:'12米曲臂车 二手',model:'Z-45/25',qty:'4',unit:'台',warehouse:'上海一号仓'}
+    ]
+  });
+
+  /* 沙特 · 采购订单 */
+  DB.purchase.SA.unshift({
+    id:'PO-SA-2026003',date:'2026-12-07',status:'待入库',st:'warning',amt:'¥1,150,000',
+    orderStatus:'待入库',type:'跨国采购',company:'沙特公司 C',ourContact:'Ahmed',ourPhone:'+966 5****8899',
+    party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+    invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+    amtTax:'¥1,150,000',amtNoTax:'¥1,017,699.12',warranty:'180 天',
+    extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+    relatedParty:'Y',contractAmt:'¥1,150,000',inquiryNo:'—',bondAmt:'¥0',
+    remark:'由资产配置计划单 AP-2026-004 下推（二手设备跨国调拨）',
+    lines:[{no:1,cate:'EG0203-ZG 曲臂车',code:'EQ-0021',desc:'12米二手',qty:'10',unit:'台',
+      priceTax:'¥115,000',subTax:'¥1,150,000',priceNoTax:'¥101,769.91',subNoTax:'¥1,017,699.1',remark:'—'}]
+  });
+
+  /* 沙特 · 采购发货通知单 */
+  DB.pnotice.SA.unshift({
+    id:'PN-SA-2026003',date:'2026-12-08',status:'已通知',st:'success',
+    order:'PO-SA-2026003',party:'大陆公司 A',company:'沙特公司 C',
+    qty:'10 台',unit:'台',expectDate:'2026-12-12',shipMethod:'国际海运',
+    warehouse:'沙特达曼仓',contact:'陈工',phone:'138****2211',remark:'二手设备跨国调拨',
+    lines:[{no:1,cate:'EG0203-ZG 曲臂车',code:'EQ-0021',desc:'12米二手',qty:'10',unit:'台',expectDate:'2026-12-12',remark:'—'}]
+  });
+
+  /* 沙特 · 采购验收入库单 */
+  DB.preceive.SA.unshift({
+    id:'PR-SA-2026003',date:'2026-12-13',status:'已入库',st:'success',
+    order:'PO-SA-2026003',notice:'PN-SA-2026003',party:'大陆公司 A',
+    warehouse:'沙特达曼仓',qty:'10 台',unit:'台',qc:'合格',
+    inspector:'Ahmed',remark:'二手设备跨国调拨验收完成',
+    lines:[{no:1,cate:'EG0203-ZG 曲臂车',code:'EQ-0021',desc:'12米二手',planQty:'10',realQty:'10',unit:'台',qc:'合格'}]
+  });
+})();
+
+/* ---- 补齐下游链：新设备主链（AP-2026-001）、二手评审链（AP-2026-002）及两条沙特链尾 ----
+   字段口径：设备类型沿链不变（新设备全程新设备 / 二手设备全程二手设备），
+   型号与数量在计划单 → 询价 → 采购 → 通知 → 入库 → 销售 → 发货 → 出库 → 沙特采购 逐级一致。 */
+(function seedChainTails(){
+  /* ① AP-2026-001 承接：大陆销售订单（新设备 · 30 台） */
+  DB.sales.CN.unshift({
+    id:'SO-CN-2026004',ship:{step:3,bookNo:'SOBK2026111802',vessel:'CMA CGM LYRA / 118W',etd:'2026-11-26',eta:'2026-12-14',bl:'CMDU3390021',decl:'—',atd:'2026-11-27',cleared:'—'},date:'2026-11-15',status:'待下推',st:'warning',amt:'¥3,120,000',
+    customer:'沙特公司 C',prod:'新设备 22米曲臂车 / 8米电动剪叉车',hk:true,
+    bizDept:'海外事业部',bizUnit:'销售一部',outlet:'上海直营店',creator:'Le Minh',
+    company:'大陆公司 A',orderDate:'2026-11-15',country:'沙特阿拉伯',isHK:'是',
+    transitType:'新设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'PO-SA-2026001',
+    upPurchase:'PO-CN-2026001',
+    currency:'CNY',consigneeCurrency:'USD',
+    shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-11-22',
+    consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+    lines:[
+      {no:1,code:'EG0203-ZG-0133',host:'B200043901',cate:'设备',st:'待发运',prodName:'22米曲臂车',model:'EG0203-ZG-0133',brand:'吉尼(Genie)',hours:'0.00',year:'2026'},
+      {no:2,code:'EG0203-ZG-0208',host:'B200043902',cate:'设备',st:'待发运',prodName:'8米电动剪叉车',model:'EG0203-ZG-0208',brand:'吉尼(Genie)',hours:'0.00',year:'2026'}
+    ]
+  });
+  DB.delivery.CN.unshift({
+    id:'FHSQ202612100001',order:'SO-CN-2026004',date:'2026-11-16',status:'待发货',st:'info',
+    qty:'30 台',received:'0 台',warehouse:'上海一号仓',
+    createdAt:'2026-11-16 09:10:22',applicant:'李工',salesman:'李工',
+    outlet:'第1区（上海直营）',bizDept:'海外事业部',company:'大陆公司 A',
+    saleMode:'新设备销售',currency:'CNY',tradeType:'国内贸易',deviceType:'新设备',
+    applyDate:'2026-11-16',shipMethod:'自提',
+    customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+    address:'上海港保税区一号仓',
+    lines:[
+      {no:1,cate:'设备',prodName:'22米曲臂车',vendorModel:'EG0203-ZG-0133',code:'EG0203-ZG-0133',host:'B200043901',applyQty:'10',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'},
+      {no:2,cate:'设备',prodName:'8米电动剪叉车',vendorModel:'EG0203-ZG-0208',code:'EG0203-ZG-0208',host:'B200043902',applyQty:'20',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'}
+    ]
+  });
+  DB.sout.CN.unshift({
+    id:'SOut-CN-2026004',date:'2026-11-17',status:'待下推',st:'warning',
+    order:'SO-CN-2026004',delivery:'FHSQ202612100001',customer:'沙特公司 C',
+    warehouse:'上海一号仓',qty:'30 台',unit:'台',shipMethod:'自提',
+    operator:'钱工',remark:'新设备跨国采购链，出库后下推沙特账套采购订单',
+    lines:[
+      {no:1,code:'EG0203-ZG-0133',host:'B200043901',prodName:'22米曲臂车',model:'EG0203-ZG-0133',qty:'10',unit:'台',warehouse:'上海一号仓'},
+      {no:2,code:'EG0203-ZG-0208',host:'B200043902',prodName:'8米电动剪叉车',model:'EG0203-ZG-0208',qty:'20',unit:'台',warehouse:'上海一号仓'}
+    ]
+  });
+
+  /* ② AP-2026-002 承接：大陆销售订单（二手设备 · 8 台 · 评审通过后下推落点） */
+  DB.sales.CN.unshift({
+    id:'SO-CN-2026006',ship:{step:1,bookNo:'SOBK2026121002',vessel:'—',etd:'2027-01-04',eta:'2027-01-22',bl:'—',decl:'—',atd:'—',cleared:'—'},date:'2026-12-03',status:'待下推',st:'warning',amt:'¥980,000',
+    customer:'沙特公司 C',prod:'二手设备 10米曲臂车',hk:false,
+    bizDept:'海外事业部',bizUnit:'销售一部',outlet:'上海直营店',creator:'Le Minh',
+    company:'大陆公司 A',orderDate:'2026-12-03',country:'沙特阿拉伯',isHK:'否',
+    transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'PO-SA-2026007',
+    currency:'CNY',consigneeCurrency:'USD',
+    shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-12-20',
+    consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+    lines:[
+      {no:1,code:'EQ-0031',host:'B200044211',cate:'设备',st:'未装船',prodName:'10米曲臂车 二手',model:'EG0203-ZG-0410',brand:'吉尼(Genie)',hours:'1.20',year:'2019'},
+      {no:2,code:'EQ-0032',host:'B200044212',cate:'设备',st:'未装船',prodName:'10米曲臂车 二手',model:'EG0203-ZG-0410',brand:'吉尼(Genie)',hours:'0.88',year:'2019'}
+    ]
+  });
+  DB.delivery.CN.unshift({
+    id:'FHSQ202612100002',order:'SO-CN-2026006',date:'2026-12-04',status:'待发货',st:'info',
+    qty:'8 台',received:'0 台',warehouse:'上海二号仓',
+    createdAt:'2026-12-04 10:05:36',applicant:'王工',salesman:'王工',
+    outlet:'第1区（上海直营）',bizDept:'海外事业部',company:'大陆公司 A',
+    saleMode:'二手设备销售',currency:'CNY',tradeType:'国内贸易',deviceType:'二手设备',
+    applyDate:'2026-12-04',shipMethod:'自提',
+    customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+    address:'上海港保税区二号仓',
+    lines:[
+      {no:1,cate:'设备',prodName:'10米曲臂车',vendorModel:'EG0203-ZG-0410',code:'EQ-0031',host:'B200044211',applyQty:'5',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'},
+      {no:2,cate:'设备',prodName:'10米曲臂车',vendorModel:'EG0203-ZG-0410',code:'EQ-0032',host:'B200044212',applyQty:'3',waitQty:'0',dispatchedQty:'0',receivedQty:'0',unit:'台'}
+    ]
+  });
+  DB.sout.CN.unshift({
+    id:'SOut-CN-2026006',date:'2026-12-05',status:'待下推',st:'warning',
+    order:'SO-CN-2026006',delivery:'FHSQ202612100002',customer:'沙特公司 C',
+    warehouse:'上海二号仓',qty:'8 台',unit:'台',shipMethod:'自提',
+    operator:'钱工',remark:'二手设备跨国调拨，出库后下推沙特账套采购订单',
+    lines:[
+      {no:1,code:'EQ-0031',host:'B200044211',prodName:'10米曲臂车 二手',model:'EG0203-ZG-0410',qty:'5',unit:'台',warehouse:'上海二号仓'},
+      {no:2,code:'EQ-0032',host:'B200044212',prodName:'10米曲臂车 二手',model:'EG0203-ZG-0410',qty:'3',unit:'台',warehouse:'上海二号仓'}
+    ]
+  });
+
+  /* ③ 沙特链尾 · PO-2026006（承接 SO-CN-2026001，二手 8米电动剪叉车 2 台） */
+  DB.purchase.SA.unshift({
+    id:'PO-SA-2026006',date:'2026-11-13',status:'已入库',st:'success',amt:'¥1,720,000',
+    orderStatus:'已入库',type:'跨国采购',company:'沙特公司 C',ourContact:'Ahmed',ourPhone:'+966 5****8899',
+    party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+    invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+    amtTax:'¥1,720,000',amtNoTax:'¥1,522,123.89',warranty:'180 天',
+    extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+    relatedParty:'Y',contractAmt:'¥1,720,000',inquiryNo:'—',bondAmt:'¥0',
+    remark:'二手设备跨国调拨，实物不经过香港',
+    lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动 二手',qty:'20',unit:'台',
+      priceTax:'¥86,000',subTax:'¥1,720,000',priceNoTax:'¥76,106.2',subNoTax:'¥1,522,123.9',remark:'—'}]
+  });
+  DB.pnotice.SA.unshift({
+    id:'PN-SA-2026006',date:'2026-11-14',status:'已完成',st:'success',
+    order:'PO-SA-2026006',party:'大陆公司 A',company:'沙特公司 C',
+    qty:'20 台',unit:'台',expectDate:'2026-11-15',shipMethod:'国际海运',
+    warehouse:'沙特达曼仓',contact:'陈工',phone:'138****2211',remark:'二手设备跨国调拨',
+    lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动 二手',qty:'20',unit:'台',expectDate:'2026-11-15',remark:'—'}]
+  });
+  DB.preceive.SA.unshift({
+    id:'PR-SA-2026006',date:'2026-11-16',status:'已入库',st:'success',
+    order:'PO-SA-2026006',notice:'PN-SA-2026006',party:'大陆公司 A',
+    warehouse:'沙特达曼仓',qty:'20 台',unit:'台',qc:'合格',
+    inspector:'Ahmed',remark:'二手设备跨国调拨验收完成',
+    lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动 二手',planQty:'20',realQty:'20',unit:'台',qc:'合格'}]
+  });
+
+  /* ④ 沙特链尾 · PO-2026007（承接 SO-CN-2026006，二手 10米曲臂车 8 台） */
+  DB.purchase.SA.unshift({
+    id:'PO-SA-2026007',date:'2026-12-06',status:'待入库',st:'warning',amt:'¥980,000',
+    orderStatus:'待入库',type:'跨国采购',company:'沙特公司 C',ourContact:'Ahmed',ourPhone:'+966 5****8899',
+    party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+    invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+    amtTax:'¥980,000',amtNoTax:'¥867,256.64',warranty:'180 天',
+    extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+    relatedParty:'Y',contractAmt:'¥980,000',inquiryNo:'—',bondAmt:'¥0',
+    remark:'二手设备跨国调拨，实物不经过香港',
+    lines:[{no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0410',desc:'10米柴油 二手',qty:'8',unit:'台',
+      priceTax:'¥122,500',subTax:'¥980,000',priceNoTax:'¥108,407.08',subNoTax:'¥867,256.64',remark:'—'}]
+  });
+  DB.pnotice.SA.unshift({
+    id:'PN-SA-2026007',date:'2026-12-07',status:'已通知',st:'success',
+    order:'PO-SA-2026007',party:'大陆公司 A',company:'沙特公司 C',
+    qty:'8 台',unit:'台',expectDate:'2026-12-14',shipMethod:'国际海运',
+    warehouse:'沙特达曼仓',contact:'陈工',phone:'138****2211',remark:'二手设备跨国调拨',
+    lines:[{no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0410',desc:'10米柴油 二手',qty:'8',unit:'台',expectDate:'2026-12-14',remark:'—'}]
+  });
+  DB.preceive.SA.unshift({
+    id:'PR-SA-2026007',date:'2026-12-15',status:'已入库',st:'success',
+    order:'PO-SA-2026007',notice:'PN-SA-2026007',party:'大陆公司 A',
+    warehouse:'沙特达曼仓',qty:'8 台',unit:'台',qc:'合格',
+    inspector:'Ahmed',remark:'二手设备跨国调拨验收完成',
+    lines:[{no:1,cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0410',desc:'10米柴油 二手',planQty:'8',realQty:'8',unit:'台',qc:'合格'}]
+  });
+})();
+
+/* ---- AP-2026-003 承接链：已完成的香港中转（6米电动剪叉车 15 台）----
+   计划单「已完成」= 四步流程走完，承接的销售订单及香港中转、沙特采购链均已执行完毕。 */
+(function seedAp003Chain(){
+  DB.sales.CN.unshift({
+    id:'SO-CN-2026008',ship:{step:6,bookNo:'SOBK2026111005',vessel:'EVER GIVEN / 118W',
+      etd:'2026-11-14',eta:'2026-11-28',bl:'EGLV2290331',decl:'DEC-SA-20261130',atd:'2026-11-15',cleared:'2026-12-02'},
+    date:'2026-11-10',status:'已出库',st:'success',amt:'¥1,150,000',
+    customer:'沙特公司 C',prod:'二手设备 6米电动剪叉车',hk:true,
+    bizDept:'海外事业部',bizUnit:'销售二部',outlet:'上海直营店',creator:'Le Minh',
+    company:'大陆公司 A',orderDate:'2026-11-10',country:'沙特阿拉伯',isHK:'是',
+    transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'—',
+    currency:'CNY',consigneeCurrency:'USD',
+    shipMethod:'自提',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-11-15',
+    consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'沙特达曼工业区 2 号仓库',
+    lines:[
+      {no:1,code:'EQ-0013',host:'B200044123',cate:'设备',st:'已完成',prodName:'6米电动剪叉车 二手',model:'1930ES',brand:'吉尼(Genie)',hours:'0.88',year:'2019'},
+      {no:2,code:'EQ-0014',host:'B200044124',cate:'设备',st:'已完成',prodName:'6米电动剪叉车 二手',model:'1930ES',brand:'吉尼(Genie)',hours:'1.05',year:'2019'}
+    ]
+  });
+  DB.delivery.CN.unshift({
+    id:'FHSQ202612150001',order:'SO-CN-2026008',date:'2026-11-11',status:'已完成',st:'success',
+    qty:'15 台',received:'15 台',warehouse:'上海二号仓',
+    createdAt:'2026-11-11 08:45:10',applicant:'王工',salesman:'王工',
+    outlet:'第1区（上海直营）',bizDept:'海外事业部',company:'大陆公司 A',
+    saleMode:'二手设备销售',currency:'CNY',tradeType:'国内贸易',deviceType:'二手设备',
+    applyDate:'2026-11-11',shipMethod:'自提',
+    customer:'沙特公司 C',consignee:'Ahmed',consigneePhone:'+966 5****8899',
+    address:'上海港保税区二号仓',
+    lines:[
+      {no:1,cate:'设备',prodName:'6米电动剪叉车',vendorModel:'1930ES',code:'EQ-0013',host:'B200044123',applyQty:'8',waitQty:'0',dispatchedQty:'8',receivedQty:'8',unit:'台'},
+      {no:2,cate:'设备',prodName:'6米电动剪叉车',vendorModel:'1930ES',code:'EQ-0014',host:'B200044124',applyQty:'7',waitQty:'0',dispatchedQty:'7',receivedQty:'7',unit:'台'}
+    ]
+  });
+  DB.sout.CN.unshift({
+    id:'SOut-CN-2026008',date:'2026-11-12',status:'已出库',st:'success',
+    order:'SO-CN-2026008',delivery:'FHSQ202612150001',customer:'沙特公司 C',
+    warehouse:'上海二号仓',qty:'15 台',unit:'台',shipMethod:'自提',
+    operator:'钱工',remark:'二手设备经香港中转，已下推香港账套 4 张单据',
+    lines:[
+      {no:1,code:'EQ-0013',host:'B200044123',prodName:'6米电动剪叉车 二手',model:'1930ES',qty:'8',unit:'台',warehouse:'上海二号仓'},
+      {no:2,code:'EQ-0014',host:'B200044124',prodName:'6米电动剪叉车 二手',model:'1930ES',qty:'7',unit:'台',warehouse:'上海二号仓'}
+    ]
+  });
+  /* 生成香港 4 单 + 沙特 3 单（ensureHKChain 幂等），并回填为 11 月已完成口径 */
+  const sap=ensureHKChain('SO-CN-2026008');
+  const ids=hkIds('SO-CN-2026008');
+  const setT=(arr,acc,id,d)=>{const x=((DB[arr]||{})[acc]||[]).find(o=>o.id===id);if(x)x.date=d;};
+  setT('purchase','HK',ids.po,'2026-11-13');setT('preceive','HK',ids.pr,'2026-11-14');
+  setT('sales','HK',ids.so,'2026-11-14');setT('sout','HK',ids.sout,'2026-11-15');
+  setT('purchase','SA',sap,'2026-11-15');setT('pnotice','SA',ids.sapn,'2026-11-16');setT('preceive','SA',ids.sapr,'2026-11-28');
+  const po=DB.purchase.SA.find(x=>x.id===sap);if(po){po.status='已入库';po.st='success';po.orderStatus='已入库';po.date='2026-11-15';}
+  const pn=DB.pnotice.SA.find(x=>x.id===ids.sapn);if(pn){pn.status='已完成';pn.st='success';}
+  const pr=DB.preceive.SA.find(x=>x.id===ids.sapr);if(pr){pr.status='已入库';pr.st='success';}
+  const cnSout=DB.sout.CN.find(x=>x.id==='SOut-CN-2026008');if(cnSout){cnSout.status='已出库';cnSout.st='success';}
+})();
+
+/* ---- AP-2026-001（新设备）销售段：同样经香港中转账务 ----
+   大陆销售出库后，香港账套生成 4 张账务单据（采购订单 → 采购验收入库单 → 销售订单 → 销售出库单），
+   再回连沙特采购订单 PO-SA-2026001（沿用原沙特链尾，避免重复建单）；实物不经过香港。 */
+(function seedAp001HK(){
+  const sid='SO-CN-2026004';
+  const L=[
+    {cate:'EG0203-ZG 曲臂车',code:'EG0203-ZG-0133',desc:'22米全新',qty:'10',unit:'台',priceTax:'¥120,000',subTax:'¥1,200,000',priceNoTax:'¥106,194.69',subNoTax:'¥1,061,946.9',remark:'—'},
+    {cate:'EG0203-ZG 剪叉车',code:'EG0203-ZG-0208',desc:'8米电动',qty:'20',unit:'台',priceTax:'¥96,000',subTax:'¥1,920,000',priceNoTax:'¥84,955.75',subNoTax:'¥1,699,115.04',remark:'—'}
+  ].map((l,i)=>Object.assign({no:i+1},l));
+  DB.purchase.HK.unshift({id:'PO-HK-T6004',date:'2026-11-18',status:'已完成',st:'success',amt:'¥3,120,000',
+    orderStatus:'已完成',type:'中转采购',company:'香港公司 B',ourContact:'Leung',ourPhone:'+852 ****3388',
+    party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+    invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+    amtTax:'¥3,120,000',amtNoTax:'¥2,761,061.95',warranty:'365 天',extraFee:'无',deposit:'无',
+    depositRatio:'0%',depositAmt:'¥0',relatedParty:'Y',contractAmt:'¥3,120,000',inquiryNo:'—',bondAmt:'¥0',
+    remark:'香港中转自动生成（源销售订单 SO-CN-2026004）',lines:L});
+  DB.preceive.HK.unshift({id:'PR-HK-T6004',date:'2026-11-18',status:'已完成',st:'success',
+    order:'PO-HK-T6004',notice:'—',party:'大陆公司 A',warehouse:'香港中转仓',qty:'30 台',unit:'台',
+    qc:'合格',inspector:'Leung',remark:'仅账务流转，无实物移动',
+    lines:L.map(l=>({no:l.no,cate:l.cate,code:l.code,desc:l.desc,planQty:l.qty,realQty:l.qty,unit:'台',qc:'合格'}))});
+  DB.sales.HK.unshift({id:'SO-HK-T6004',hkDoc:true,date:'2026-11-19',status:'已完成',st:'success',amt:'¥3,120,000',
+    customer:'沙特公司 C',prod:'中转 新设备 22米曲臂车 / 8米电动剪叉车',hk:false,
+    bizDept:'海外事业部',bizUnit:'中转业务组',outlet:'香港中转点',creator:'Leung',
+    company:'香港公司 B',orderDate:'2026-11-19',country:'沙特阿拉伯',isHK:'否',
+    transitType:'新设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:'PO-HK-T6004',
+    currency:'CNY',consigneeCurrency:'USD',
+    shipMethod:'我方物流',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-11-20',
+    consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'香港葵涌中转仓',
+    lines:[
+      {no:1,code:'EG0203-ZG-0133',host:'B200043901',cate:'设备',st:'已完成',prodName:'22米曲臂车',model:'EG0203-ZG-0133',brand:'吉尼(Genie)',hours:'0.00',year:'2026'},
+      {no:2,code:'EG0203-ZG-0208',host:'B200043902',cate:'设备',st:'已完成',prodName:'8米电动剪叉车',model:'EG0203-ZG-0208',brand:'吉尼(Genie)',hours:'0.00',year:'2026'}
+    ]});
+  DB.sout.HK.unshift({id:'SOut-HK-T6004',saPo:'PO-SA-2026001',date:'2026-11-20',status:'已完成',st:'success',
+    order:'SO-HK-T6004',delivery:'—',customer:'沙特公司 C',warehouse:'香港中转仓',qty:'30 台',unit:'台',
+    shipMethod:'我方物流',operator:'Leung',remark:'香港中转自动生成，回连沙特账套采购订单 PO-SA-2026001',
+    lines:[
+      {no:1,code:'EG0203-ZG-0133',host:'B200043901',prodName:'22米曲臂车',model:'EG0203-ZG-0133',qty:'10',unit:'台',warehouse:'香港中转仓'},
+      {no:2,code:'EG0203-ZG-0208',host:'B200043902',prodName:'8米电动剪叉车',model:'EG0203-ZG-0208',qty:'20',unit:'台',warehouse:'香港中转仓'}
+    ]});
+  /* 沙特链尾调整为香港中转之后的时点，供应商改为香港公司 B（与香港链路一致） */
+  const po=DB.purchase.SA.find(x=>x.id==='PO-SA-2026001');
+  if(po){po.date='2026-11-20';po.party='香港公司 B';po.contact='Leung';po.phone='+852 ****3388';
+    po.remark='香港中转回连生成（源销售订单 SO-CN-2026004）';}
+  const pn=DB.pnotice.SA.find(x=>x.id==='PN-SA-2026001');
+  if(pn){pn.date='2026-11-21';pn.party='香港公司 B';pn.expectDate='2026-11-22';
+    (pn.lines||[]).forEach(l=>{l.expectDate='2026-11-22';});}
+  const pr=DB.preceive.SA.find(x=>x.id==='PR-SA-2026001');
+  if(pr){pr.date='2026-11-28';pr.party='香港公司 B';pr.remark='经香港中转，沙特达曼仓验收完成';}
+  const so=DB.sales.CN.find(x=>x.id===sid);
+  if(so){so.purchaseOrderNo='PO-SA-2026001';so.isHK='是';so.hk=true;}
+})();
+
+/* ---- 销售订单 · 订舱数据（以订舱编号为维度，一个订舱 = 一个柜 / 一票提单）
+   step = 已完成的节点数：1 已订舱 · 2 已装箱 · 3 已报关 · 4 已离港 · 5 已到港 · 6 已清关
+   codes = 本订舱承运的设备编号（不填则承运整单货物） ---- */
+(function seedBookings(){
+  const BK={
+    'SO-CN-2026001':[{no:'SOBK2026111201',step:6,carrier:'中远海运',vessel:'COSCO RIVER / 021E',
+      container:'CSNU6612043 / 40HQ',pol:'上海港',pod:'达曼港',
+      bookDate:'2026-11-12',packDate:'2026-11-18',declNo:'DEC-CN-20261119',declDate:'2026-11-19',
+      etd:'2026-11-20',atd:'2026-11-21',eta:'2026-12-05',ata:'2026-12-06',bl:'COSU6621338890',cleared:'2026-12-08'}],
+    'SO-CN-2026002':[{no:'SOBK2026120301',step:1,carrier:'—',vessel:'—',
+      container:'—',pol:'上海港',pod:'达曼港',
+      bookDate:'2026-12-03',packDate:'—',declNo:'—',declDate:'—',
+      etd:'2026-12-24',atd:'—',eta:'2027-01-12',ata:'—',bl:'—',cleared:'—'}],
+    'SO-CN-2026003':[{no:'SOBK2026120704',step:2,carrier:'地中海航运',vessel:'MSC ARIES / 045W',
+      container:'MSCU7740128 / 40HQ',pol:'上海港',pod:'达曼港',
+      bookDate:'2026-12-07',packDate:'2026-12-24',declNo:'—',declDate:'—',
+      etd:'2026-12-27',atd:'—',eta:'2027-01-15',ata:'—',bl:'—',cleared:'—'}],
+    /* 30 台拆两个订舱：一票已离港（10 台曲臂车），一票刚报关（20 台剪叉车） */
+    'SO-CN-2026004':[
+      {no:'SOBK2026111802',step:4,carrier:'达飞轮船',vessel:'CMA CGM LYRA / 118W',
+       container:'CMAU4820193 / 40HQ',pol:'上海港',pod:'达曼港',codes:['EG0203-ZG-0133'],
+       bookDate:'2026-11-18',packDate:'2026-11-24',declNo:'DEC-CN-20261125',declDate:'2026-11-25',
+       etd:'2026-11-26',atd:'2026-11-27',eta:'2026-12-14',ata:'—',bl:'CMDU3390021',cleared:'—'},
+      {no:'SOBK2026112403',step:3,carrier:'长荣海运',vessel:'EVER LIBRA / 067W',
+       container:'EGHU9031774 / 40HQ',pol:'上海港',pod:'达曼港',codes:['EG0203-ZG-0208'],
+       bookDate:'2026-11-24',packDate:'2026-12-07',declNo:'DEC-CN-20261209',declDate:'2026-12-09',
+       etd:'2026-12-10',atd:'—',eta:'2026-12-28',ata:'—',bl:'—',cleared:'—'}
+    ],
+    'SO-CN-2026006':[{no:'SOBK2026121002',step:1,carrier:'—',vessel:'—',
+      container:'—',pol:'上海港',pod:'达曼港',
+      bookDate:'2026-12-03',packDate:'—',declNo:'—',declDate:'—',
+      etd:'2027-01-04',atd:'—',eta:'2027-01-22',ata:'—',bl:'—',cleared:'—'}],
+    'SO-CN-2026008':[{no:'SOBK2026111005',step:6,carrier:'长荣海运',vessel:'EVER GIVEN / 118W',
+      container:'EGHU7712046 / 40HQ',pol:'上海港',pod:'达曼港',
+      bookDate:'2026-11-10',packDate:'2026-11-12',declNo:'DEC-CN-20261113',declDate:'2026-11-13',
+      etd:'2026-11-14',atd:'2026-11-15',eta:'2026-11-28',ata:'2026-11-29',bl:'EGLV2290331',cleared:'2026-12-02'}]
+  };
+  DB.sales.CN.forEach(s=>{if(BK[s.id])s.bookings=BK[s.id];});
+})();
+
+/* 发货申请单明细：未收退回量初始化为 0（可退 = 申请 − 已交接 − 已退回） */
+(function initReturnQty(){
+  ['CN','HK','SA'].forEach(a=>(DB.delivery[a]||[]).forEach(d=>(d.lines||[]).forEach(x=>{if(x.returnQty===undefined)x.returnQty=0;})));
+})();
+
+/* 销售订单客户口径（大陆账套）：
+   经香港中转 → 客户名称 = 香港公司 B（A 先卖给香港 B），收货公司 = 沙特公司 C（最终收货）；
+   不经香港中转 → 客户名称与收货公司均为沙特公司 C（A 直发沙特）。
+   香港账套自身单据的客户仍为沙特公司 C（B 卖给 C），不参与此口径。 */
+(function harmonizeSoParty(){
+  (DB.sales.CN||[]).forEach(s=>{
+    if(s.hk){s.customer='香港公司 B';s.consigneeCompany='沙特公司 C';}
+    else{s.customer='沙特公司 C';s.consigneeCompany='沙特公司 C';}
+  });
+})();
+
+let state={account:'SA',page:'flow',tab:'发货待办',detail:null,dtab:'info'};
+
+/* 每个账套的首个可访问页面 */
+function firstPage(ac){
+  const ms=MENUS[ac]||[];
+  for(const m of ms){
+    if(m.type==='group'){if(m.children&&m.children.length)return m.children[0].k;}
+    else return m.k;
+  }
+  return 'flow';
+}
+function hasPage(ac,k){
+  const ms=MENUS[ac]||[];
+  return ms.some(m=>m.type==='group'?m.children.some(c=>c.k===k):m.k===k);
+}
+
+const $=id=>document.getElementById(id);
+const el=(h)=>{const d=document.createElement('div');d.innerHTML=h.trim();return d.firstElementChild};
+
+function navRender(){
+  const nav=$('nav');let html='';
+  const groups=state.navClosed||{};
+  MENUS[state.account].forEach(m=>{
+    if(m.type==='group'){
+      const closed=!!groups[m.g];
+      html+=`<button class="nav-parent ${closed?'closed':''}" data-g="${m.g}">
+        ${icon(m.ic,'ic')}<span>${m.g}</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>`;
+      html+=`<div class="nav-children ${closed?'hide':''}" data-gc="${m.g}">`;
+      m.children.forEach(c=>{
+        html+=`<button class="nav-item sub ${state.page===c.k?'on':''}" data-k="${c.k}">
+          <span>${c.t}</span>${c.badge?`<span class="badge">${c.badge}</span>`:''}
+        </button>`;
+      });
+      html+=`</div>`;
+    }else{
+      html+=`<button class="nav-item ${state.page===m.k?'on':''}" data-k="${m.k}">
+        ${icon(m.k,'ic')}<span>${m.t}</span>${m.badge?`<span class="badge">${m.badge}</span>`:''}
+      </button>`;
+    }
+  });
+  nav.innerHTML=html;
+  nav.querySelectorAll('.nav-item[data-k]').forEach(b=>b.onclick=()=>{state.detail=null;state.page=b.dataset.k;render();});
+  nav.querySelectorAll('.nav-parent').forEach(b=>b.onclick=()=>{
+    const g=b.dataset.g;
+    state.navClosed=state.navClosed||{};
+    state.navClosed[g]=!state.navClosed[g];
+    b.classList.toggle('closed',state.navClosed[g]);
+    const ch=nav.querySelector(`.nav-children[data-gc="${g}"]`);
+    ch.classList.toggle('hide',state.navClosed[g]);
+  });
+}
+
+function acctRender(){
+  $('acctDot').style.background=ACCOUNTS[state.account].color;
+  $('acctName').textContent=ACCOUNTS[state.account].name;
+  let html=`<div class="h">切换账套</div>`;
+  Object.entries(ACCOUNTS).forEach(([k,a])=>{
+    html+=`<button class="acct-opt ${k===state.account?'on':''}" data-a="${k}">
+      <span class="dot" style="background:${a.color}"></span>
+      <span><span class="nm">${a.name}</span><br><span class="co">${a.co}</span></span>
+      <svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+    </button>`;
+  });
+  $('acctMenu').innerHTML=html;
+  $('acctMenu').querySelectorAll('.acct-opt').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.a;if(k===state.account){$('acct').classList.remove('open');return;}
+    state.account=k;state.detail=null;state.page=firstPage(k);
+    $('acct').classList.remove('open');
+    render();
+    toast(`已切换到 ${ACCOUNTS[k].name}`);
+  });
+}
+
+const META={flow:['流程说明','新设备与二手设备全链路流程'],dashboard:['工作台','当前账套的关键指标与流程概览'],accplan:['资产配置计划单','沙特账套源头单据，四步闭环'],inquiry:['询价招标','采购管理 · 询价与招标定标'],purchase:['采购订单','采购管理 · 采购设备单据'],pnotice:['采购发货通知单','采购管理 · 通知供应商发货'],preceive:['采购验收入库单','采购管理 · 采购验收入库'],workbench:['销售发货工作台','销售管理 · 四个节点待办集中跟踪'],sales:['销售订单','销售管理 · 向客户销售，可标记香港中转'],delivery:['销售发货申请单','销售管理 · 发货申请与交接跟踪'],sout:['销售出库单','销售管理 · 销售出库，hk 中转在此下推']};
+
+function pageGroupOf(k){
+  const list=MENUS[state.account];
+  for(const m of list){ if(m.type==='group'&&m.children.some(c=>c.k===k))return m.g; }
+  return null;
+}
+
+function render(){
+  if(!hasPage(state.account,state.page))state.page=firstPage(state.account);
+  navRender();acctRender();
+  const m=META[state.page]||['流程说明',''];
+  const grp=pageGroupOf(state.page);
+  const pathParts=[`<b>${ACCOUNTS[state.account].name}</b>`];
+  if(grp)pathParts.push(grp);
+  pathParts.push(m[0]);
+  $('crumb').innerHTML=pathParts.join(' / ');
+  const c=$('content');
+  let html='';
+  if(state.detail){
+    const d=state.detail,doc=findDoc(d.type,d.id);
+    if(doc){pathParts.push(d.id);$('crumb').innerHTML=pathParts.join(' / ');html=detailPage(d.type,d.id);}
+    else state.detail=null;
+  }
+  if(!html){
+  if(state.page==='flow')html=flowPage();
+  else if(state.page==='dashboard')html=dashboard();
+  else if(state.page==='accplan')html=accplan();
+  else if(state.page==='workbench')html=workbench();
+  else html=listPage(state.page);
+  }
+  c.innerHTML=`<div class="pagewrap">${html}</div>`;
+  bindPage();
+}
+
+function pageHead(title,desc,btn){
+  return `<div class="pagehead"><h1>${title}</h1>${btn||''}</div>`;
+}
+
+function dashboard(){
+  const ac=state.account;
+  let cards,flow='',recent='';
+  if(ac==='CN'){
+    cards=[
+      {lbl:'采购订单',ic:'purchase',val:DB.purchase.CN.length,sub:'向供应商 D 采购'},
+      {lbl:'销售订单',ic:'sales',val:DB.sales.CN.length,sub:'<b>1</b> 单香港中转'},
+      {lbl:'发货申请',ic:'delivery',val:DB.delivery.CN.length,sub:'<b>1</b> 待发货'},
+      {lbl:'工作台待办',ic:'workbench',val:6,sub:'<b>1</b> 项异常'}
+    ];
+    flow=[['销售订单','大陆 A 承接'],['销售发货','申请与出库'],['香港中转','可选账务中转'],['沙特入库','采购验收入库']];
+    recent=`<table><thead><tr><th>单据编号</th><th>类型</th><th>客户</th><th>状态</th><th></th></tr></thead><tbody>
+      ${DB.sales.CN.map(s=>`<tr data-doc="sales" data-id="${s.id}"><td class="mono">${s.id}</td><td>销售订单</td><td>${s.customer}${s.hk?' <span class="tag tag-hk">香港中转</span>':''}</td><td><span class="pill p-${s.st}">${s.status}</span></td><td class="rowact">查看</td></tr>`).join('')}
+    </tbody></table>`;
+  }else if(ac==='HK'){
+    cards=[
+      {lbl:'采购订单',ic:'purchase',val:DB.purchase.HK.length,sub:'均已完成'},
+      {lbl:'销售订单',ic:'sales',val:DB.sales.HK.length,sub:'均已完成'},
+      {lbl:'账务流转',ic:'box',val:'100%',sub:'实物不经过香港'},
+      {lbl:'待办',ic:'workbench',val:0,sub:'无需实际操作'}
+    ];
+    flow=[['采购订单','已完成'],['采购入库','已完成'],['销售订单','已完成'],['销售出库','已完成']];
+    recent=`<table><thead><tr><th>单据编号</th><th>类型</th><th>客户</th><th>状态</th><th></th></tr></thead><tbody>
+      ${DB.purchase.HK.map(p=>`<tr data-doc="purchase" data-id="${p.id}"><td class="mono">${p.id}</td><td>采购订单</td><td>${p.party}</td><td><span class="pill p-${p.st}">${p.status}</span></td><td class="rowact">查看</td></tr>`).join('')}
+      ${DB.sales.HK.map(s=>`<tr data-doc="sales" data-id="${s.id}"><td class="mono">${s.id}</td><td>销售订单</td><td>${s.customer}</td><td><span class="pill p-${s.st}">${s.status}</span></td><td class="rowact">查看</td></tr>`).join('')}
+    </tbody></table>`;
+  }else{
+    cards=[
+      {lbl:'资产配置计划单',ic:'accplan',val:DB.accplan.length,sub:`<b>${DB.accplan.filter(x=>x.status==='执行中').length}</b> 执行中 · <b>${DB.accplan.filter(x=>x.status==='评审中').length}</b> 评审中`},
+      {lbl:'计划成本',ic:'box',val:'496万',sub:'三单合计'},
+      {lbl:'采购订单',ic:'purchase',val:DB.purchase.SA.length,sub:'跨国采购'},
+      {lbl:'待办',ic:'workbench',val:DB.accplan.filter(x=>x.status==='评审中').length,sub:'评审待办'}
+    ];
+    flow=[['资产配置计划单','沙特 C 发起'],['跨国采购','大陆 A 承接'],['沙特采购入库','验收入库']];
+    recent=`<table><thead><tr><th>单据编号</th><th>满足方式</th><th>明细</th><th>状态</th><th></th></tr></thead><tbody>
+      ${DB.accplan.map(a=>`<tr data-doc="accplan" data-id="${a.id}"><td class="mono">${a.id}</td><td>${a.mode||'待评审'}</td><td>${a.items}</td><td><span class="pill p-${a.st}">${a.status}</span></td><td class="rowact">查看</td></tr>`).join('')}
+    </tbody></table>`;
+  }
+  return pageHead(META.dashboard[0],META.dashboard[1],`<button class="btn btn-ghost" onclick="toast('演示环境，暂不支持新建')">${icon('arrow')}新建单据</button>`)
+  +`<div class="stats">${cards.map(c=>`<div class="stat"><div class="lbl">${icon(c.ic)}${c.lbl}</div><div class="val">${c.val}</div><div class="sub">${c.sub}</div></div>`).join('')}</div>`
+  +`<div class="card"><div class="ch"><h2>本账套流程</h2><span class="hint">${ACCOUNTS[state.account].co}</span></div>
+      <div class="flowmini">${flow.map((f,i)=>`<div class="fnode ${i===0&&ac==='SA'?'cur':''}"><div class="fn">${f[0]}</div><div class="fd">${f[1]}</div></div>${i<flow.length-1?`<div class="farrow">${icon('arrow')}</div>`:''}`).join('')}</div></div>`
+  +`<div class="card"><div class="ch"><h2>最近单据</h2><span class="hint">点击行查看详情</span></div><div class="cb">${recent}</div></div>`;
+}
+
+function accplan(){
+  const data=DB.accplan;
+  const rows=data.map((a,i)=>`<tr data-doc="accplan" data-id="${a.id}">
+    <td class="num">${i+1}</td>
+    <td class="mono">${a.id}</td>
+    <td class="mono">${a.date}</td>
+    <td>${a.customer}</td>
+    <td>${a.devType}</td>
+    <td>${a.mode||'<span style="color:var(--sub)">待评审</span>'}</td>
+    <td>${a.items}</td>
+    <td>第 ${a.step} 步 / 共 4 步</td>
+    <td><span class="pill p-${a.st}">${a.status}</span></td>
+    <td class="rowact">查看</td>
+  </tr>`).join('');
+  return pageHead('资产配置计划单','',`<button class="btn btn-primary" onclick="toast('演示环境，暂不支持新建')">${icon('arrow')}提交资产需求</button>`)
+   +`<div class="card"><div class="ch"><h2>计划单列表</h2><span class="hint">共 ${data.length} 张</span></div>
+   <div class="tblwrap"><table><thead><tr><th>序号</th><th>计划单编号</th><th>提交日期</th><th>需求方公司</th><th>需求设备类型</th><th>满足方式</th><th>需求明细</th><th>当前步骤</th><th>单据状态</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+/* ---- 流程说明（沙特账套）：SVG 流程图 ---- */
+const SND=(x,y,w,h,t,k)=>`<rect class="nd ${k||''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/><text class="nt" x="${x+w/2}" y="${y+h/2+5}">${t}</text>`;
+const SN2=(x,y,w,h,t1,t2,k)=>`<rect class="nd ${k||''}" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/><text class="nt" x="${x+w/2}" y="${y+23}">${t1}</text><text class="ns" x="${x+w/2}" y="${y+41}">${t2}</text>`;
+const SRD=(x,y,w,h,t)=>`<rect class="rd" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}"/><text class="nt" x="${x+w/2}" y="${y+h/2+5}">${t}</text>`;
+const SDM=(cx,cy,w,h,t)=>`<polygon class="dm" points="${cx},${cy-h/2} ${cx+w/2},${cy} ${cx},${cy+h/2} ${cx-w/2},${cy}"/><text class="nt" x="${cx}" y="${cy+5}">${t}</text>`;
+const SLN=(x,y,w,h,t,k)=>`<rect class="ln ${k}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text class="ll ${k}" x="${x+16}" y="${y+26}">${t}</text>`;
+const SAR=(d,label,lx,ly)=>`<path class="ar" d="${d}" marker-end="url(#ah3)"/>`+(label?`<text class="al" x="${lx}" y="${ly}">${label}</text>`:'');
+const BUS=d=>`<path class="ar" d="${d}"/>`;
+const SDEF=`<defs><marker id="ah3" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto"><path d="M0,0 L8,3.2 L0,6.4" fill="#9aa6b6"/></marker></defs>`;
+
+/* 二手设备：计划单下推销售链 → 判定 → 沙特采购链 / 香港四单（并行生成） */
+function svgUsed(){
+  return `<svg class="fcsvg" viewBox="0 0 1500 760" xmlns="http://www.w3.org/2000/svg">${SDEF}
+    ${SLN(8,32,592,520,'沙特账套 · 沙特公司 C','sa')}
+    ${SLN(618,32,870,520,'大陆账套 · 大陆公司 A','cn')}
+    ${SLN(8,562,1480,160,'香港账套 · 香港公司 B','hk')}
+
+    ${SRD(81,68,120,40,'开始')}
+    ${SND(46,130,190,46,'资产配置计划单','sa')}
+    ${SND(30,418,145,46,'采购订单','sa')}
+    ${SND(219,418,165,46,'采购发货通知单','sa')}
+    ${SND(428,418,160,46,'采购验收入库','sa')}
+    ${SRD(448,492,120,38,'结束')}
+
+    ${SND(640,136,170,46,'销售订单','cn')}
+    ${SND(854,136,190,46,'销售发货申请单','cn')}
+    ${SND(1088,136,170,46,'销售出库单','cn')}
+    ${SDM(1173,247,150,78,'香港中转')}
+
+    ${SND(1088,626,170,46,'采购订单','hk')}
+    ${SND(640,626,190,46,'采购验收入库','hk')}
+    ${SND(355,626,170,46,'销售订单','hk')}
+    ${SND(32,626,141,46,'销售出库单','hk')}
+
+    ${SAR('M141 108 L141 130')}
+    ${SAR('M236 153 L640 153','下推',438,145)}
+    ${SAR('M810 159 L854 159','下推',832,151)}
+    ${SAR('M1044 159 L1088 159','下推',1066,151)}
+    ${SAR('M1173 182 L1173 208','下推',1191,200)}
+    ${SAR('M1098 247 L102 247 L102 418','否',1042,239)}
+    ${SAR('M1173 286 L1173 626','是',1191,440)}
+    ${SAR('M175 441 L219 441','下推',197,433)}
+    ${SAR('M384 441 L428 441','下推',406,433)}
+    ${SAR('M508 464 L508 492','下推',544,484)}
+    ${SAR('M1088 649 L830 649')}
+    ${SAR('M640 649 L525 649')}
+    ${SAR('M355 649 L173 649')}
+    ${SAR('M102 626 L102 464')}
+  </svg>`;
+}
+
+/* 新设备：计划单 → 询价招标 → 采购链 → 下推销售链 → 判定 → 沙特采购链 / 香港四单 */
+function svgNew(){
+  return `<svg class="fcsvg" viewBox="0 0 1500 760" xmlns="http://www.w3.org/2000/svg">${SDEF}
+    ${SLN(8,32,592,520,'沙特账套 · 沙特公司 C','sa')}
+    ${SLN(618,32,870,520,'大陆账套 · 大陆公司 A','cn')}
+    ${SLN(8,562,1480,160,'香港账套 · 香港公司 B','hk')}
+
+    ${SRD(81,68,120,40,'开始')}
+    ${SND(46,130,190,46,'资产配置计划单','sa')}
+    ${SND(30,418,145,46,'采购订单','sa')}
+    ${SND(219,418,165,46,'采购发货通知单','sa')}
+    ${SND(428,418,160,46,'采购验收入库','sa')}
+    ${SRD(448,492,120,38,'结束')}
+
+    ${SN2(626,96,140,62,'询价招标','供应商公司 D','cn')}
+    ${SND(626,190,140,46,'采购订单','cn')}
+    ${SND(810,190,140,46,'采购发货通知单','cn')}
+    ${SND(992,190,140,46,'采购验收入库','cn')}
+    ${SND(985,286,150,46,'销售订单','cn')}
+    ${SND(1179,286,136,46,'销售发货申请单','cn')}
+    ${SND(1350,286,110,46,'销售出库单','cn')}
+    ${SDM(1405,391,130,78,'香港中转')}
+
+    ${SND(1330,626,150,46,'采购订单','hk')}
+    ${SND(640,626,190,46,'采购验收入库','hk')}
+    ${SND(355,626,170,46,'销售订单','hk')}
+    ${SND(32,626,141,46,'销售出库单','hk')}
+
+    ${SAR('M141 108 L141 130')}
+    ${SAR('M236 153 L626 153','下推',431,145)}
+    ${SAR('M696 158 L696 190','下推',717,177)}
+    ${SAR('M766 213 L810 213','下推',788,205)}
+    ${SAR('M950 213 L992 213','下推',971,205)}
+    ${SAR('M1062 236 L1062 286','下推',1078,262)}
+    ${SAR('M1135 309 L1179 309','下推',1157,301)}
+    ${SAR('M1315 309 L1350 309','下推',1332,301)}
+    ${SAR('M1405 332 L1405 352','下推',1423,346)}
+    ${SAR('M1340 391 L102 391 L102 418','否',1282,383)}
+    ${SAR('M1405 430 L1405 626','是',1423,520)}
+    ${SAR('M175 441 L219 441','下推',197,433)}
+    ${SAR('M384 441 L428 441','下推',406,433)}
+    ${SAR('M508 464 L508 492','下推',544,484)}
+    ${SAR('M1330 649 L830 649')}
+    ${SAR('M640 649 L525 649')}
+    ${SAR('M355 649 L173 649')}
+    ${SAR('M102 626 L102 464')}
+  </svg>`;
+}
+
+
+function flowPage(){
+  const card=(t,svg)=>`<div class="flowcard"><div class="fh"><h2>${t}</h2></div><div class="fbody">${svg}</div></div>`;
+  return pageHead('流程说明','')
+   +card('二手设备流程',svgUsed())
+   +card('新设备流程',svgNew());
+}
+
+function listPage(type){
+  const ac=state.account;
+  const pill=r=>`<span class="pill p-${r.st}">${r.status}</span>`;
+  const cfg={
+    inquiry:{
+      title:'询价招标',
+      btn:'新建询价',primary:true,
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'招标编号',f:r=>`${r.id}<div class="cell-sub">${r.date}</div>`,mono:true},
+        {h:'供应商',f:r=>r.supplier},
+        {h:'招标范围',f:r=>r.scope},
+        {h:'询价方式',f:r=>r.inquiryType},
+        {h:'截止日期',f:r=>r.deadline,mono:true},
+        {h:'状态',f:r=>pill(r)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    },
+    purchase:{
+      title:'采购订单',
+      btn:'新建采购',primary:true,
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'单据编号',f:r=>`${r.id}<div class="cell-sub">${r.date}</div>`,mono:true},
+        {h:'供应商',f:r=>r.party},
+        {h:'单据类别',f:r=>r.type},
+        {h:'币种',f:r=>r.currency},
+        {h:'金额合计(含税)',f:r=>r.amtTax,mono:true},
+        {h:'质保期',f:r=>r.warranty},
+        {h:'订单状态',f:r=>pill(r)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    },
+    pnotice:{
+      title:'采购发货通知单',
+      btn:'新建通知',
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'通知单编号',f:r=>`${r.id}<div class="cell-sub">${r.date}</div>`,mono:true},
+        {h:'关联采购订单',f:r=>r.order,mono:true},
+        {h:'供应商',f:r=>r.party},
+        {h:'通知数量',f:r=>r.qty},
+        {h:'预计到货',f:r=>r.expectDate,mono:true},
+        {h:'收货仓库',f:r=>r.warehouse},
+        {h:'状态',f:r=>pill(r)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    },
+    preceive:{
+      title:'采购验收入库单',
+      btn:'新建入库',
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'入库单编号',f:r=>`${r.id}<div class="cell-sub">${r.date}</div>`,mono:true},
+        {h:'关联采购订单',f:r=>r.order,mono:true},
+        {h:'供应商',f:r=>r.party},
+        {h:'收货仓库',f:r=>r.warehouse},
+        {h:'入库数量',f:r=>r.qty},
+        {h:'质检结论',f:r=>r.qc},
+        {h:'状态',f:r=>pill(r)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    },
+    sales:{
+      title:'销售订单',
+      btn:'新建销售',primary:true,
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'订单编号',f:s=>`${s.id}<div class="cell-sub">${s.date}</div>`,mono:true},
+        {h:'客户名称',f:s=>`${s.customer}${s.hk?' <span class="tag tag-hk">香港中转</span>':''}`},
+        {h:'运输类型',f:s=>s.transitType},
+        {h:'币种',f:s=>s.currency},
+        {h:'金额合计(含税)',f:s=>s.amt,mono:true},
+        {h:'贸易条款',f:s=>s.tradeTerms},
+        {h:'订单状态',f:s=>pill(s)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    },
+    delivery:{
+      title:'销售发货申请单',
+      btn:'发起申请',
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'发货申请单号',f:d=>`${d.id}<div class="cell-sub">${d.createdAt}</div>`,mono:true},
+        {h:'关联销售订单',f:d=>d.order,mono:true},
+        {h:'客户名称',f:d=>d.customer},
+        {h:'运输方式',f:d=>d.shipMethod},
+        {h:'申请提货仓',f:d=>d.warehouse},
+        {h:'申请数量',f:d=>d.qty},
+        {h:'已交接数量',f:d=>d.received},
+        {h:'申请单状态',f:d=>pill(d)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    },
+    sout:{
+      title:'销售出库单',
+      btn:'新建出库',
+      cols:[
+        {h:'序号',f:(r,i)=>i+1},
+        {h:'出库单编号',f:r=>`${r.id}<div class="cell-sub">${r.date}</div>`,mono:true},
+        {h:'关联销售订单',f:r=>r.order,mono:true},
+        {h:'客户名称',f:r=>r.customer},
+        {h:'出库仓库',f:r=>r.warehouse},
+        {h:'出库数量',f:r=>r.qty},
+        {h:'运输方式',f:r=>r.shipMethod},
+        {h:'状态',f:r=>pill(r)},
+        {h:'',f:()=>`<span class="rowact">查看</span>`}
+      ]
+    }
+  }[type];
+  const data=(DB[type]&&(DB[type][ac]||[]))||[];
+  const head=`<tr>${cfg.cols.map(c=>`<th>${c.h}</th>`).join('')}</tr>`;
+  const rows=data.map((r,i)=>{
+    const tds=cfg.cols.map(c=>{
+      if(c.h==='序号')return `<td>${i+1}</td>`;
+      const cls=[c.mono?'mono':'',c.num?'num':''].filter(Boolean).join(' ');
+      return `<td class="${cls}">${c.f(r,i)}</td>`;
+    }).join('');
+    return `<tr data-doc="${type}" data-id="${r.id}">${tds}</tr>`;
+  }).join('');
+  const emptyRow=`<tr><td colspan="${cfg.cols.length}"><div class="empty">${icon('box')}<div class="t">当前账套暂无单据</div><div class="d">切换到其他账套查看</div></div></td></tr>`;
+  return pageHead(cfg.title,'',`<button class="btn ${cfg.primary?'btn-primary':'btn-ghost'}" onclick="toast('演示环境，暂不支持新建')">${icon('arrow')}${cfg.btn}</button>`)
+   +`<div class="card"><div class="ch"><h2>${cfg.title}列表</h2><span class="hint">共 ${data.length} 张</span></div>
+   <div class="tblwrap"><table><thead>${head}</thead><tbody>${rows||emptyRow}</tbody></table></div></div>`;
+}
+
+/* ---- 销售发货工作台 ---- */
+const WBCFG={
+  '发货待办':{
+    filters:[['订单编号','请输入'],['客户名称','请输入']],
+    head:['序号','订单编号','客户名称','销售工程师','所属公司','业务部','成本部门','营业店','店铺','制单时间'],
+    row:(w,i)=>[i+1,`<span class="lnk">${w.id}</span>`,w.customer,w.salesman,w.company,w.bizDept,w.costDept,w.outlet,w.shop,w.createdAt]
+  },
+  '仓库打包待办':{
+    filters:[['发货申请单号','请输入'],['客户名称','请输入']],
+    head:['序号','发货申请单号','客户名称','销售工程师','所属公司','业务部','营业店','制单时间'],
+    row:(w,i)=>[i+1,`<span class="lnk">${w.id}</span>`,w.customer,w.salesman,w.company,w.bizDept,w.outlet,w.createdAt]
+  },
+  '订舱待办':{
+    filters:[['发货申请单号','请输入'],['关联销售订单','请输入']],
+    head:['序号','发货申请单号','申请单状态','所属营业店','客户名称','运输方式','关联销售订单','申请人','所属业务部','制单时间'],
+    row:(w,i)=>[i+1,`<span class="lnk">${w.id}</span>`,`<span class="pill p-info">${w.status}</span>`,w.outlet,w.customer,w.shipMethod,w.order,w.applicant,w.bizDept,w.createdAt]
+  },
+  '仓库出库待办':{
+    filters:[['出库单编号','请输入'],['客户名称','请输入']],
+    head:['序号','出库单编号','客户名称','出库仓库','出库数量','申请人','关联销售订单','制单时间'],
+    row:(w,i)=>[i+1,`<span class="lnk">${w.id}</span>`,w.customer,w.warehouse,w.qty,w.applicant,w.order,w.createdAt]
+  }
+};
+
+function workbench(){
+  const wb=(state.account==='CN')?DB.workbench:{};
+  const tabs=Object.keys(wb);
+  if(!tabs.length){
+    return pageHead('销售发货工作台','')
+     +`<div class="card"><div class="cb"><div class="empty">${icon('workbench')}<div class="t">当前账套暂无待办工作台</div><div class="d">销售发货工作台在大陆账套使用</div></div></div></div>`;
+  }
+  if(!tabs.includes(state.tab))state.tab=tabs[0];
+  const cfg=WBCFG[state.tab];
+  const data=wb[state.tab]||[];
+  let tabhtml=tabs.map(t=>`<button class="tab ${t===state.tab?'on':''}" data-tab="${t}">${t}<span class="cnt">${wb[t].length}</span></button>`).join('');
+  const filters=cfg.filters.map(f=>`<label class="fitem"><span>${f[0]}</span><input class="ipt" placeholder="${f[1]}"></label>`).join('');
+  const head=`<tr>${cfg.head.map(h=>`<th>${h}</th>`).join('')}</tr>`;
+  const rows=data.map((w,i)=>{
+    const cells=cfg.row(w,i);
+    return `<tr>${cells.map((v,ci)=>`<td class="${ci===0?'num':''}">${v}</td>`).join('')}</tr>`;
+  }).join('');
+  const emptyRow=`<tr><td colspan="${cfg.head.length}"><div class="empty">${icon('workbench')}<div class="t">该节点暂无待办</div><div class="d">换一个页签看看</div></div></td></tr>`;
+  return pageHead('销售发货工作台','')
+   +`<div class="card">
+     <div class="tabsbar"><div class="tabs">${tabhtml}</div><div class="tabsmeta">最后更新时间 2026/12/08 14:48:30 <button class="btn btn-ghost btn-xs" onclick="toast('已刷新')">刷新</button></div></div>
+     <div class="filterbar">${filters}<div class="fbtns"><button class="btn btn-primary btn-sm" onclick="toast('演示环境，暂不支持查询')">搜索</button><button class="btn btn-ghost btn-sm" onclick="toast('已清空条件')">清空</button></div></div>
+     <div class="tblwrap"><table><thead>${head}</thead><tbody>${rows||emptyRow}</tbody></table></div>
+     <div class="pager"><span class="pbtn">‹</span><span class="pnum on">1</span><span class="pnum">2</span><span class="pnum">3</span><span class="pnum">4</span><span class="pnum">5</span><span class="pbtn">›</span></div>
+   </div>`;
+}
+
+/* ---- bind page events ---- */
+function bindPage(){
+  document.querySelectorAll('[data-doc]').forEach(tr=>{
+    tr.onclick=()=>openDoc(tr.dataset.doc,tr.dataset.id);
+  });
+  /* 只绑定列表/工作台页签（带 data-tab），不覆盖详情页二级页签的 onclick */
+  document.querySelectorAll('.tab[data-tab]').forEach(t=>{
+    t.onclick=()=>{state.tab=t.dataset.tab;render();};
+  });
+}
+
+/* ---- doc detail（整页详情） ---- */
+function findDoc(type,id){
+  if(type==='accplan')return DB.accplan.find(x=>x.id===id);
+  const g=DB[type]||{};
+  if(g[state.account]){const r=g[state.account].find(x=>x.id===id);if(r)return r;}
+  for(const k in g){if(Array.isArray(g[k])){const r=g[k].find(x=>x.id===id);if(r)return r;}}
+  return null;
+}
+
+/* 基本信息：统一两列栅格 */
+function fgrid(items){
+  const out=[];let pend=0;
+  const cell=(it,wide)=>`<div class="fcell${wide?' wide':''}"><span class="k">${it.k}</span><span class="v">${it.v}</span></div>`;
+  items.forEach(it=>{
+    if(it.wide){
+      if(pend%2===1){out.push('<div class="fcell"></div>');}
+      out.push(cell(it,true));pend=0;
+    }else{
+      out.push(cell(it,false));pend++;
+    }
+  });
+  if(pend%2===1)out.push('<div class="fcell"></div>');
+  return `<div class="fgrid">${out.join('')}</div>`;
+}
+function sect(title,extra){
+  return `<div class="secttl">${title}${extra?`<span class="sect-extra">${extra}</span>`:''}</div>`;
+}
+/* 明细行表格：cols=[{h,k,num}] */
+function lineTable(cols,lines){
+  if(!lines||!lines.length)return '<div class="empty" style="padding:22px 0">暂无明细</div>';
+  return `<div class="tblwrap tblwrap-frame"><table class="lntbl"><thead><tr>${cols.map(c=>`<th>${c.h}</th>`).join('')}</tr></thead>
+    <tbody>${lines.map(l=>`<tr>${cols.map(c=>`<td class="${c.num?'num':''}">${l[c.k]!==undefined&&l[c.k]!==''?l[c.k]:'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+const LN_NO={h:'序号',k:'no'};
+const LN_UNIT={h:'数量单位',k:'unit'};
+const LN_QTY={h:'数量',k:'qty',num:true};
+
+/* ---- 销售订单 · 海运进度（按订舱编号维度） ---- */
+const SHIP_STEPS=['订舱','装箱','报关','离港','到港','清关'];
+const BK_ST=['已订舱','已装箱','已报关','已离港','已到港','已清关'];
+function bookingsOf(doc){
+  if(doc.bookings&&doc.bookings.length)return doc.bookings;
+  if(!doc.ship)return [];
+  const s=doc.ship;
+  return [{no:s.bookNo,step:s.step||1,vessel:s.vessel,etd:s.etd,eta:s.eta,bl:s.bl,
+    declNo:s.decl,atd:s.atd,cleared:s.cleared,carrier:'—',container:'—',pol:'上海港',pod:'达曼港',
+    bookDate:'—',packDate:'—',declDate:'—',ata:'—',codes:null}];
+}
+/* 明细行数量：取该设备在发货申请单中的申请数量 */
+function qtyOfCode(doc,code){
+  let q=0;
+  deliveriesOf(doc.id).forEach(d=>(d.lines||[]).forEach(x=>{if(x.code===code)q+=+x.applyQty||0;}));
+  return q;
+}
+function bkLines(doc,b){
+  return (doc.lines||[]).filter(l=>!b.codes||b.codes.indexOf(l.code)>=0).map((l,i)=>({
+    no:i+1,code:l.code,host:l.host,prodName:l.prodName,model:l.model,brand:l.brand,
+    qty:((b.qs&&b.qs[l.code])||qtyOfCode(doc,l.code)||'—')
+  }));
+}
+/* 节点日期：订舱日 / 装箱日 / 出口报关日 / 实际开船 / 到港 / 清关完成 */
+function shipNodeDates(b){
+  const raw=[b.bookDate,b.packDate,b.declDate,b.atd||b.etd,b.ata||b.eta,b.cleared];
+  return raw.map((d,i)=>(i+1<=b.step&&d&&d!=='—')?d:'');
+}
+function shipStepper(b){
+  const ds=shipNodeDates(b);
+  const fin=b.step>=SHIP_STEPS.length;
+  return `<div class="steps shipsteps">`+SHIP_STEPS.map((n,i)=>{
+    const idx=i+1,done=fin||idx<b.step,cls=done?'done':(idx===b.step?'cur':'');
+    return `<div class="step ${cls}"><div class="dot">${done?'✓':idx}</div><div class="lb">${n}</div><div class="dt">${ds[i]||'—'}</div></div>`;
+  }).join('')+`</div>`;
+}
+/* 单个订舱卡片：订舱号 + 6 节点 + 运输信息 + 本订舱承运货物 */
+function bookingCard(doc,b,i){
+  const v=x=>(x&&x!=='—')?x:'—';
+  const step=Math.min(Math.max(b.step||1,1),SHIP_STEPS.length);
+  const pc=step>=6?'success':(step<=2?'info':'warning');
+  const ls=bkLines(doc,b);
+  const tot=ls.reduce((s,l)=>s+(+l.qty||0),0);
+  return `<div class="shipcard">
+    <div class="shiphd">
+      <span class="bk">${v(b.no)}</span>
+      <span class="pill p-${pc}">${BK_ST[step-1]}</span>
+      <span class="sub2">第 ${i+1} 个订舱</span>
+      <span class="rt"><span>本订舱货物 <b>${tot||'—'} 台</b></span><span>节点 <b>${step} / ${SHIP_STEPS.length}</b></span></span>
+    </div>
+    ${shipStepper(b)}
+    ${fgrid([
+      {k:'订舱日期',v:`<span class="mono">${v(b.bookDate)}</span>`},
+      {k:'船公司',v:v(b.carrier)},
+      {k:'船名航次',v:v(b.vessel)},
+      {k:'集装箱号',v:`<span class="mono">${v(b.container)}</span>`},
+      {k:'起运港',v:v(b.pol)},
+      {k:'目的港',v:v(b.pod)},
+      {k:'提单号',v:`<span class="mono">${v(b.bl)}</span>`},
+      {k:'报关单号',v:`<span class="mono">${v(b.declNo)}</span>`},
+      {k:'预计开船 ETD',v:`<span class="mono">${v(b.etd)}</span>`},
+      {k:'实际开船 ATD',v:`<span class="mono">${v(b.atd)}</span>`},
+      {k:'预计到港 ETA',v:`<span class="mono">${v(b.eta)}</span>`},
+      {k:'实际到港 ATA',v:`<span class="mono">${v(b.ata)}</span>`}
+    ])}
+    <div class="shipln"><span>本订舱运输货物</span><span class="sum">共 ${ls.length} 行 · ${tot||'—'} 台</span></div>
+    ${lineTable([LN_NO,{h:'设备编号',k:'code'},{h:'主机编码',k:'host'},{h:'商品名称',k:'prodName'},{h:'商品型号',k:'model'},{h:'品牌',k:'brand'},{h:'数量(台)',k:'qty',num:true}],ls)}
+  </div>`;
+}
+/* 海运进度 Tab 主体 */
+function shipTabBody(doc){
+  if(doc.hkDoc)return sect('海运进度','中转账务')
+    +`<p class="note">本单为香港中转账务单据，实物不经过香港，订舱、装箱、报关、离港、到港与清关均由大陆销售订单承载，香港账套只做账务流转。</p>`;
+  const bs=bookingsOf(doc);
+  if(!bs.length)return sect('海运进度','不涉及海运')
+    +`<p class="note">本单为沙特本地交付（${doc.shipMethod||'—'} · ${doc.tradeTerms||'—'}），不涉及国际海运，无订舱、装箱、报关与清关节点。</p>`;
+  const done=bs.filter(b=>(b.step||0)>=SHIP_STEPS.length).length;
+  const qty=bs.reduce((s,b)=>s+bkLines(doc,b).reduce((a,l)=>a+(+l.qty||0),0),0);
+  let h=sect('订舱总览',`${bs.length} 个订舱 · ${done} 个已清关`);
+  h+=`<p class="note">海运进度以<b>订舱编号</b>为维度跟踪：一个订舱对应一票提单（一个柜），节点为 订舱 → 装箱 → 报关 → 离港 → 到港 → 清关；每个订舱下展示本票承运的货物明细。</p>`;
+  bs.forEach((b,i)=>{h+=bookingCard(doc,b,i);});
+  h+=`<p class="note">合计 ${bs.length} 个订舱 · ${qty} 台货物；节点日期取自各订舱的实际作业时间，未到达的节点显示「—」。</p>`;
+  return h;
+}
+function openDoc(type,id){
+  state.detail={type,id};
+  state.dtab='info';
+  render();
+}
+function detailBack(){ state.detail=null; state.dtab='info'; render(); }
+/* 详情页二级 Tab 切换（销售订单：订单信息 / 海运进度） */
+function setDTab(k){ state.dtab=k; render(); }
+
+/* 顶部操作条 + 标题（编号 / 名称 / 状态同一行）+ 二级 Tab + 白色内容面 */
+function docShell(docId,sub,statusPill,actions,body,tabs){
+  const cur=state.dtab||'info';
+  const tabhtml=tabs?`<div class="dtabs">${tabs.map(t=>`<button class="tab ${t.k===cur?'on':''}" onclick="setDTab('${t.k}')">${t.n}${t.c||''}</button>`).join('')}</div>`:'';
+  return `<div class="detailbar">${actions.join('')}</div>
+    <div class="detailhead"><h1 class="mono">${docId}</h1>
+      <span class="dhead-sep"></span>
+      <span class="dhead-name">${sub}</span>${statusPill||''}</div>${tabhtml}
+    <div class="sheet">${body}</div>`;
+}
+
+/* ---- 明细行数量口径：已申请 / 已交接 / 未收退回 ---- */
+function deliveriesOf(orderId){
+  const out=[];
+  ['CN','HK','SA'].forEach(a=>(DB.delivery[a]||[]).forEach(d=>{if(d.order===orderId)out.push(d);}));
+  return out;
+}
+/* 销售订单明细：按设备编号汇总各发货申请单的申请 / 交接 / 退回数量 */
+function salesLines(doc){
+  return (doc.lines||[]).map(l=>{
+    let ap=0,hd=0,rt=0;
+    deliveriesOf(doc.id).forEach(d=>(d.lines||[]).forEach(x=>{
+      if(x.code&&l.code&&x.code===l.code){ap+=+x.applyQty||0;hd+=+x.receivedQty||0;rt+=+x.returnQty||0;}
+    }));
+    return Object.assign({},l,{applyQty:ap,handedQty:hd,returnQty:rt});
+  });
+}
+function returnableQty(l){return Math.max(0,(+l.applyQty||0)-(+l.receivedQty||0)-(+l.returnQty||0));}
+function rtSummary(doc){
+  const tot=(doc.lines||[]).reduce((s,l)=>s+(+l.returnQty||0),0);
+  if(!tot)return '';
+  const can=(doc.lines||[]).reduce((s,l)=>s+returnableQty(l),0);
+  return `<p class="note">已退回 <b>${tot} 台</b>${doc.rtWarehouse?`（入库仓库：${doc.rtWarehouse}）`:''}${doc.rtReason?`，原因：${doc.rtReason}`:''}；当前还可退 <b>${can} 台</b>。</p>`;
+}
+/* ---- 未收退回操作弹窗 ---- */
+let rtState={id:'',max:[]};
+function openReturnRto(id){
+  const doc=findDoc('delivery',id);if(!doc)return;
+  const lines=doc.lines||[];
+  rtState={id,max:lines.map(returnableQty)};
+  const rows=lines.map((l,i)=>{
+    const mx=rtState.max[i];
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${l.prodName||'—'}</td>
+      <td class="mono">${l.code||'—'}</td>
+      <td class="num">${l.applyQty||0}</td>
+      <td class="num">${l.receivedQty||0}</td>
+      <td class="num">${l.returnQty||0}</td>
+      <td class="num">${mx}</td>
+      <td><input class="rtin" type="number" min="0" max="${mx}" value="0" data-i="${i}" ${mx?'':'disabled'}></td>
+    </tr>`;
+  }).join('');
+  const tot=rtState.max.reduce((a,b)=>a+b,0);
+  $('modal').innerHTML=`<div class="box" style="width:680px">
+    <div class="mh"><h3>未收退回</h3><p>${doc.id} · 共 ${lines.length} 行明细，本次可退 ${tot} 台；未收退回对成本、库存、财务均无影响</p></div>
+    <div class="mb">
+      <table class="rttbl">
+        <thead><tr><th>序号</th><th>商品名称</th><th>设备编号</th><th style="text-align:right">申请数量</th><th style="text-align:right">已交接</th><th style="text-align:right">已退回</th><th style="text-align:right">本次可退</th><th>退回数量</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="rvrow" style="margin-top:14px"><span class="rk">退回入库仓库</span>
+        <select class="rtsel" id="rtWh">
+          ${['上海一号仓','上海二号仓','香港中转仓','沙特达曼仓'].map(w=>`<option ${w===doc.warehouse?'selected':''}>${w}</option>`).join('')}
+        </select>
+      </div>
+      <div class="rvrow" style="border-bottom:none"><span class="rk">退回原因</span>
+        <input class="ipt" id="rtWhy" style="width:100%;min-width:0" placeholder="选填，如：客户取消订单 / 设备外观磕碰">
+      </div>
+      <div class="rvtip">可退数量 = 申请数量 − 已交接数量 − 已退回数量。退回后数量回写本单明细，并同步展示在关联销售订单的商品明细中。</div>
+    </div>
+    <div class="mf"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" id="rtOk">确认退回</button></div>
+  </div>`;
+  $('modal').classList.add('on');
+  $('rtOk').onclick=submitReturnRto;
+}
+function submitReturnRto(){
+  const doc=findDoc('delivery',rtState.id);if(!doc)return;
+  let total=0,over=false;
+  [...document.querySelectorAll('#modal .rtin')].forEach(inp=>{
+    const i=+inp.dataset.i,mx=rtState.max[i]||0;
+    let n=parseInt(inp.value,10);if(!isFinite(n)||n<0)n=0;
+    if(n>mx){n=mx;over=true;}
+    if(n>0){doc.lines[i].returnQty=(+doc.lines[i].returnQty||0)+n;total+=n;}
+  });
+  if(!total){toast('请填写退回数量（不超过本次可退数量）');return;}
+  doc.rtWarehouse=$('rtWh').value;
+  const why=($('rtWhy')&&$('rtWhy').value.trim())||'';
+  if(why)doc.rtReason=why;
+  closeModal();
+  toast(`已退回 ${total} 台${over?'（超量部分已按可退数量修正）':''}，对成本/库存/财务无影响`);
+  render();
+}
+
+function detailPage(type,id){
+  const doc=findDoc(type,id);if(!doc)return '';
+  const back=`<button class="btn btn-ghost" onclick="detailBack()">${icon('back')||''}返回列表</button>`;
+  let sub='',body='',acts=[back],pill='',dtabs=null;
+
+  if(type==='accplan'){
+    sub='资产配置计划单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    const steps=['提交资产需求','评审需求','下推承接单据','完成'];
+    const stepHtml=steps.map((s,i)=>{
+      const cls=i<doc.step-1?'done':(i===doc.step-1?'cur':'');
+      return `<div class="step ${cls}"><div class="dot">${i<doc.step-1?'✓':i+1}</div><div class="lb">${s}</div></div>`;
+    }).join('');
+    const diff=doc.actual-doc.plan;
+    body=`<div class="steps">${stepHtml}</div>`
+     +sect('基本信息')
+     +fgrid([
+        {k:'计划单编号',v:`<span class="mono">${doc.id}</span>`},
+        {k:'单据状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+        {k:'提交日期',v:`<span class="mono">${doc.date}</span>`},
+        {k:'需求方公司',v:doc.customer},
+        {k:'需求设备类型',v:doc.devType},
+        {k:'配套项',v:doc.supp},
+        {k:'当前步骤',v:`第 ${doc.step} 步 / 共 4 步`},
+        {k:'需求明细',v:doc.items,wide:true}
+      ])
+     +sect('需求明细行',`共 ${doc.lines.length} 行`)
+     +lineTable([LN_NO,{h:'车型',k:'model'},{h:'数量',k:'qty',num:true},{h:'配套项',k:'supp'},{h:'满足方式',k:'mode'}],doc.lines);
+    /* 评审结果：满足方式 / 交付标准 / 评审意见 */
+    const reviewed=doc.status!=='评审中'&&!!doc.mode;
+    body+=sect('评审结果',doc.reviewDate?`评审时间 ${doc.reviewDate}`:'');
+    if(!reviewed){
+      body+=`<p class="note">计划单处于评审中，满足方式、交付标准与评审意见在评审提交后统一展示。</p>`;
+    }else{
+      body+=`<div class="reviewbox">
+        <div class="rvc"><div class="rl">满足方式</div><div class="rv2">${doc.mode}</div></div>
+        <div class="rvc"><div class="rl">交付标准</div><div class="rv2">${doc.deliveryStd||'—'}</div></div>
+        <div class="rvc"><div class="rl">评审意见</div><div class="rv2">${doc.reviewComment||'—'}</div></div>
+      </div>`;
+    }
+    /* 成本对比：评审中不展示（评审阶段无实际成本） */
+    if(doc.status!=='评审中'){
+      body+=sect('成本对比')
+       +`<div class="costbox">
+          <div class="costcell"><div class="cl">计划成本</div><div class="cv">¥${fmt(doc.plan)}</div></div>
+          <div class="costcell"><div class="cl">实际成本</div><div class="cv">¥${doc.actual?fmt(doc.actual):'—'}</div></div>
+          <div class="costcell"><div class="cl">偏差</div><div class="cv ${diff>0?'diff':'up'}">${doc.actual?(diff>0?'+':'')+'¥'+fmt(diff):'—'}</div></div>
+        </div>`;
+    }
+    /* 下游单据：按流程下推产生的全部单据，整行可点击跳转 */
+    const chain=(doc.status==='评审中')?[]:chainOf(doc);
+    body+=sect('下游单据',chain.length?`共 ${chain.length} 张`:'');
+    if(!chain.length){
+      body+=`<p class="note">${doc.status==='评审中'
+        ?'计划单处于评审中，满足方式尚未确定，尚未下推，暂无下游单据。'
+        :'已下推承接单据，下游单据尚未生成。'}</p>`;
+    }else{
+      const rows=chain.map((n,i)=>{
+        const d=findDoc(n.t,n.id)||{};
+        return `<tr>
+          <td>${i+1}</td>
+          <td>${ACCOUNTS[n.acc].name}</td>
+          <td><a class="doclink" href="javascript:void(0)" onclick="jumpTo('${n.acc}','${n.t}','${n.id}')" title="点击打开该单据详情">${n.id}</a></td>
+          <td>${META[n.t][0]} <span class="pill p-${d.st||'info'}">${d.status||'—'}</span></td>
+        </tr>`;
+      }).join('');
+      const running=chain.some(n=>{const d=findDoc(n.t,n.id);return d&&DONE_ST.indexOf(d.status)<0;});
+      body+=`<div class="tblwrap-frame"><table class="lntbl chaintbl">
+        <thead><tr><th>序号</th><th>所属账套</th><th>单据编号</th><th>单据名称</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+        <p class="note">以上为本计划单按流程下推产生的全部下游单据（含香港账套中转单据），点击单据编号可跳转到对应账套的单据详情页。${doc.status==='已完成'
+          ?(running?'计划单「已完成」指四步流程（含下推承接单据）已走完，下游单据按各自节点继续流转。':'计划单与下游单据均已执行完毕，链路闭环归档。')
+          :''}</p>`;
+    }
+    const isNew=doc.devType==='新设备';
+    if(doc.status==='已完成'||doc.step>=4){
+      body+=sect('完成态规则')
+       +`<p class="note">计划单已完成，<b>仅可查看</b>，不可反审核、不可重开、不可再下推任何下游单据。</p>`;
+    }else if(doc.status==='评审中'){
+      body+=sect('评审')
+       +`<p class="note">当前状态为「<b>评审中</b>」，<b>只能执行评审</b>：在评审弹窗中确定满足方式、上传交付标准，不提供任何下推操作；评审提交后单据转为「执行中」，届时才显示下推按钮。</p>`
+       +`<p class="note">满足方式由需求设备类型决定：当前为<b>${doc.devType}</b>，仅可选「<b>${isNew?'跨国采购':'跨国调拨'}</b>」。</p>`;
+      acts.push(`<button class="btn btn-primary" onclick="openReview('${doc.id}')">${icon('check')}评审</button>`);
+    }else{
+      const label=isNew?'下推跨国采购':'下推跨国调拨';
+      const target=isNew?'询价招标单':'销售订单';
+      body+=sect('下推承接单据')
+       +`<p class="note">评审已完成，满足方式为「<b>${doc.mode}</b>」。${isNew?'需求设备类型为<b>新设备</b>，执行「下推跨国采购」':'需求设备类型为<b>二手设备</b>，执行「下推跨国调拨」'}，在<b>大陆账套</b>生成【${target}】。</p>`;
+      body+=`<p class="note">点击【${label}】弹出下推确认，弹窗中标明目标账套与目标单据，确认后自动跳转到该单据的详情页。</p>`;
+      acts.push(pushBtn('accplan',doc,label));
+    }
+  }
+
+  else if(type==='inquiry'){
+    sub='询价招标';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    body=sect('基本信息')+fgrid([
+      {k:'招标编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'单据状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'招标日期',v:`<span class="mono">${doc.date}</span>`},
+      {k:'询价方式',v:doc.inquiryType},
+      {k:'供应商',v:doc.supplier},
+      {k:'截止日期',v:`<span class="mono">${doc.deadline}</span>`},
+      {k:'我公司',v:doc.company},
+      {k:'币种',v:doc.currency},
+      {k:'联系人',v:doc.contact},
+      {k:'联系方式',v:`<span class="mono">${doc.phone}</span>`},
+      {k:'中标方',v:doc.winner},
+      {k:'招标范围',v:doc.scope,wide:true}
+    ])
+    +sect('招标明细行',`共 ${doc.lines.length} 行`)
+    +lineTable([LN_NO,{h:'设备型号',k:'model'},{h:'设备描述',k:'desc'},{h:'数量',k:'qty',num:true},LN_UNIT,{h:'单价(含税)',k:'priceTax',num:true},{h:'单价(不含税)',k:'priceNoTax',num:true},{h:'备注',k:'remark'}],doc.lines);
+    acts.push(`<button class="btn btn-ghost" onclick="toast('演示环境，暂不支持定标')">定标</button>`);
+    acts.push(pushBtn('inquiry',doc));
+  }
+
+  else if(type==='purchase'){
+    sub='采购订单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    body=sect('基本信息')+fgrid([
+      {k:'单据编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'单据日期',v:`<span class="mono">${doc.date}</span>`},
+      {k:'订单状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'单据类别',v:doc.type},
+      {k:'我公司',v:doc.company},
+      {k:'供应商',v:doc.party},
+      {k:'我方联系人',v:doc.ourContact},
+      {k:'联系方式',v:`<span class="mono">${doc.ourPhone}</span>`},
+      {k:'联系人',v:doc.contact},
+      {k:'联系方式',v:`<span class="mono">${doc.phone}</span>`},
+      {k:'发票类型',v:doc.invoiceType},
+      {k:'税率',v:doc.taxRate},
+      {k:'币种',v:doc.currency},
+      {k:'质保期',v:doc.warranty},
+      {k:'额外服务费',v:doc.extraFee},
+      {k:'质保金',v:doc.deposit},
+      {k:'质保金比例',v:doc.depositRatio},
+      {k:'质保金额(含税)',v:`<span class="mono">${doc.depositAmt}</span>`},
+      {k:'关联交易方',v:doc.relatedParty},
+      {k:'合同金额',v:`<span class="mono">${doc.contractAmt}</span>`},
+      {k:'询价编号',v:`<span class="mono">${doc.inquiryNo}</span>`},
+      {k:'保证金金额',v:`<span class="mono">${doc.bondAmt}</span>`},
+      {k:'金额合计(含税)',v:`<span class="mono">${doc.amtTax}</span>`},
+      {k:'金额合计(不含税)',v:`<span class="mono">${doc.amtNoTax}</span>`},
+      {k:'备注',v:doc.remark||'—',wide:true}
+    ])
+    +sect('设备明细',`共 ${doc.lines.length} 行`)
+    +lineTable([
+      LN_NO,{h:'品类名称',k:'cate'},{h:'设备编号',k:'code'},{h:'设备描述',k:'desc'},
+      {h:'采购数量',k:'qty',num:true},{h:'采购单位',k:'unit'},
+      {h:'单价(含税)',k:'priceTax',num:true},{h:'小计(含税)',k:'subTax',num:true},
+      {h:'单价(不含税)',k:'priceNoTax',num:true},{h:'小计(不含税)',k:'subNoTax',num:true},
+      {h:'备注',k:'remark'}
+    ],doc.lines);
+    acts.push(pushBtn('purchase',doc));
+    acts.push(`<button class="btn btn-ghost" onclick="toast('演示环境，暂不支持打印')">打印</button>`);
+  }
+
+  else if(type==='pnotice'){
+    sub='采购发货通知单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    body=sect('基本信息')+fgrid([
+      {k:'通知单编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'通知日期',v:`<span class="mono">${doc.date}</span>`},
+      {k:'单据状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'关联采购订单',v:`<span class="mono">${doc.order}</span>`},
+      {k:'供应商',v:doc.party},
+      {k:'我公司',v:doc.company},
+      {k:'通知数量',v:`${doc.qty}`},
+      {k:'数量单位',v:doc.unit},
+      {k:'预计到货日期',v:`<span class="mono">${doc.expectDate}</span>`},
+      {k:'运输方式',v:doc.shipMethod},
+      {k:'收货仓库',v:doc.warehouse},
+      {k:'联系人',v:doc.contact},
+      {k:'联系方式',v:`<span class="mono">${doc.phone}</span>`},
+      {k:'备注',v:doc.remark||'—',wide:true}
+    ])
+    +sect('通知明细行',`共 ${doc.lines.length} 行`)
+    +lineTable([LN_NO,{h:'品类名称',k:'cate'},{h:'设备编号',k:'code'},{h:'设备描述',k:'desc'},{h:'通知数量',k:'qty',num:true},LN_UNIT,{h:'预计到货日期',k:'expectDate'},{h:'备注',k:'remark'}],doc.lines);
+    acts.push(`<button class="btn btn-ghost" onclick="toast('已通知供应商发货')">通知发货</button>`);
+    acts.push(pushBtn('pnotice',doc));
+  }
+
+  else if(type==='preceive'){
+    sub='采购验收入库单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    body=sect('基本信息')+fgrid([
+      {k:'入库单编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'入库日期',v:`<span class="mono">${doc.date}</span>`},
+      {k:'单据状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'关联采购订单',v:`<span class="mono">${doc.order}</span>`},
+      {k:'关联发货通知单',v:`<span class="mono">${doc.notice}</span>`},
+      {k:'供应商',v:doc.party},
+      {k:'收货仓库',v:doc.warehouse},
+      {k:'入库数量',v:doc.qty},
+      {k:'数量单位',v:doc.unit},
+      {k:'质检结论',v:doc.qc},
+      {k:'验收人',v:doc.inspector},
+      {k:'备注',v:doc.remark||'—',wide:true}
+    ])
+    +sect('入库明细行',`共 ${doc.lines.length} 行`)
+    +lineTable([LN_NO,{h:'品类名称',k:'cate'},{h:'设备编号',k:'code'},{h:'设备描述',k:'desc'},{h:'应收数量',k:'planQty',num:true},{h:'实收数量',k:'realQty',num:true},LN_UNIT,{h:'质检结论',k:'qc'}],doc.lines);
+    acts.push(pushBtn('preceive',doc));
+    acts.push(`<button class="btn btn-ghost" onclick="toast('演示环境，暂不支持打印')">打印</button>`);
+  }
+
+  else if(type==='sales'){
+    sub='销售订单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    const bs=bookingsOf(doc);
+    dtabs=[{k:'info',n:'订单信息'},{k:'ship',n:'海运进度',
+      c:(doc.hkDoc||!bs.length)?'':`<span class="cnt">${bs.length}</span>`}];
+    if((state.dtab||'info')==='ship'){
+      body=shipTabBody(doc);
+    }else{
+    body=sect('基本信息')+fgrid([
+      {k:'订单编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'订单状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'单据日期',v:`<span class="mono">${doc.date}</span>`},
+      {k:'创建人',v:doc.creator},
+      {k:'所属业务部',v:doc.bizDept},
+      {k:'所属业务部门',v:doc.bizUnit},
+      {k:'所属营业店',v:doc.outlet},
+      {k:'所属公司',v:doc.company},
+      {k:'订单日期',v:`<span class="mono">${doc.orderDate}</span>`},
+      {k:'所属国家',v:doc.country},
+      {k:'运输类型',v:doc.transitType},
+      {k:'是否香港中转',v:doc.hk?'<span class="tag tag-hk">是</span>':'否'}
+    ])
+    +sect('客户签约信息')+fgrid([
+      {k:'客户名称',v:doc.customer},
+      {k:'贸易地区',v:doc.tradeArea},
+      {k:'收货公司',v:doc.consigneeCompany},
+      {k:'贸易条款',v:doc.tradeTerms},
+      {k:'采购订单编号',v:`<span class="mono">${doc.purchaseOrderNo}</span>`},
+      {k:'币种',v:doc.currency},
+      {k:'收货公司币种',v:doc.consigneeCurrency}
+    ])
+    +sect('收货信息')+fgrid([
+      {k:'收货人',v:doc.consignee},
+      {k:'收货人联系方式',v:`<span class="mono">${doc.consigneePhone}</span>`},
+      {k:'收货地址',v:doc.address,wide:true}
+    ])
+    +sect('商品明细',`共 ${doc.lines.length} 行`)
+    +lineTable([
+      LN_NO,{h:'设备编号',k:'code'},{h:'主机编码',k:'host'},{h:'设备类别',k:'cate'},
+      {h:'状态',k:'st'},{h:'商品名称',k:'prodName'},{h:'商品型号',k:'model'},
+      {h:'品牌',k:'brand'},{h:'工作小时数',k:'hours',num:true},{h:'出厂年份',k:'year',num:true},
+      {h:'已申请量',k:'applyQty',num:true},{h:'已交接量',k:'handedQty',num:true},{h:'未收退回量',k:'returnQty',num:true}
+    ],salesLines(doc));
+    if(doc.hk&&doc.status==='待下推'){
+      body+=sect('香港中转')+fgrid([
+        {k:'中转标记',v:'<span class="tag tag-hk">是</span>'},
+        {k:'下推节点',v:'销售出库单'}
+      ])+`<p class="note">该订单标记从香港中转。按现行流程，下推动作在【销售出库单】执行：在出库单点【下推采购订单】时，弹窗会提示本次从香港中转、香港账套将自动产生 4 张单据，确认后跳转至沙特账套采购订单详情页继续沙特采购链；只做账务流转、实物不经过香港。</p>`;
+    }else if(doc.hk){
+      body+=sect('香港中转')+fgrid([{k:'香港单据',v:'<span style="color:var(--success)">已生成，均已完成</span>'},{k:'实物流向',v:'不经过香港'}]);
+    }
+    body+=`<p class="note">${bs.length
+      ?`本单共 <b>${bs.length}</b> 个订舱，订舱、装箱、报关、离港、到港、清关的进度与各订舱承运货物，见顶部页签【<b>海运进度</b>】。`
+      :'本单不涉及国际海运，无订舱与报关节点，页签【海运进度】展示为空态说明。'}</p>`;
+    }
+    acts.push(pushBtn('sales',doc));
+    acts.push(`<button class="btn btn-ghost" onclick="toast('演示环境，暂不支持打印')">打印</button>`);
+  }
+
+  else if(type==='delivery'){
+    sub='销售发货申请单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    body=sect('基本信息')+fgrid([
+      {k:'申请单编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'申请单状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'制单时间',v:`<span class="mono">${doc.createdAt}</span>`},
+      {k:'申请人',v:doc.applicant},
+      {k:'关联订单编号',v:`<span class="mono">${doc.order}</span>`},
+      {k:'业务员',v:doc.salesman},
+      {k:'所属营业店',v:doc.outlet},
+      {k:'所属业务部',v:doc.bizDept},
+      {k:'所属公司',v:doc.company},
+      {k:'销售模式',v:doc.saleMode},
+      {k:'币种',v:doc.currency},
+      {k:'贸易类型',v:doc.tradeType},
+      {k:'设备类型',v:doc.deviceType}
+    ])
+    +sect('发货信息')+fgrid([
+      {k:'申请发货日期',v:`<span class="mono">${doc.applyDate}</span>`},
+      {k:'运输方式',v:doc.shipMethod},
+      {k:'申请提货仓',v:doc.warehouse}
+    ])
+    +sect('收货信息')+fgrid([
+      {k:'客户名称',v:doc.customer},
+      {k:'收货人',v:doc.consignee},
+      {k:'联系方式',v:`<span class="mono">${doc.consigneePhone}</span>`},
+      {k:'收货地址',v:doc.address,wide:true}
+    ])
+    +sect('申请发货商品明细',`共 ${doc.lines.length} 行`)
+    +lineTable([
+      LN_NO,{h:'商品类别',k:'cate'},{h:'商品名称',k:'prodName'},{h:'厂家型号件号',k:'vendorModel'},
+      {h:'设备编号',k:'code'},{h:'主机编号',k:'host'},
+      {h:'申请数量',k:'applyQty',num:true},{h:'待调度数量',k:'waitQty',num:true},
+      {h:'已调度数量',k:'dispatchedQty',num:true},{h:'已交接数量',k:'receivedQty',num:true},
+      {h:'未收退回量',k:'returnQty',num:true},
+      {h:'数量单位',k:'unit'}
+    ],doc.lines)
+    +sect('未收退回')
+    +`<p class="note">没有交接签收的设备可操作未收退回，退回时选择入库仓库。未收退回对成本、库存、财务均无影响。</p>`
+    +rtSummary(doc);
+    acts.push(pushBtn('delivery',doc));
+    acts.push(`<button class="btn btn-ghost" onclick="openReturnRto('${doc.id}')">操作未收退回</button>`);
+  }
+
+  else if(type==='sout'){
+    sub='销售出库单';
+    pill=`<span class="pill p-${doc.st}">${doc.status}</span>`;
+    body=sect('基本信息')+fgrid([
+      {k:'出库单编号',v:`<span class="mono">${doc.id}</span>`},
+      {k:'出库日期',v:`<span class="mono">${doc.date}</span>`},
+      {k:'单据状态',v:`<span class="pill p-${doc.st}">${doc.status}</span>`},
+      {k:'关联销售订单',v:`<span class="mono">${doc.order}</span>`},
+      {k:'关联发货申请单',v:`<span class="mono">${doc.delivery}</span>`},
+      {k:'客户名称',v:doc.customer},
+      {k:'出库仓库',v:doc.warehouse},
+      {k:'出库数量',v:doc.qty},
+      {k:'数量单位',v:doc.unit},
+      {k:'运输方式',v:doc.shipMethod},
+      {k:'经办人',v:doc.operator},
+      {k:'备注',v:doc.remark||'—'}
+    ])
+    +sect('出库明细行',`共 ${doc.lines.length} 行`)
+    +lineTable([LN_NO,{h:'设备编号',k:'code'},{h:'主机编号',k:'host'},{h:'商品名称',k:'prodName'},{h:'商品型号',k:'model'},{h:'出库数量',k:'qty',num:true},LN_UNIT,{h:'仓库',k:'warehouse'}],doc.lines);
+    const so=findDoc('sales',doc.order);
+    if(so&&so.hk){
+      if(so.status==='待下推'){
+        body+=sect('香港中转')+`<p class="note">关联销售订单 <b class="mono">${doc.order}</b> 标记从香港中转。点击【下推采购订单】将弹出确认：<b>本次会从香港中转</b>，香港账套自动产生采购订单、采购验收入库单、销售订单、销售出库单（均为已完成）；确认后跳转至<b>沙特账套 · 采购订单</b>详情页，继续沙特采购链（采购发货通知单 → 采购验收入库）。只做账务流转、实物不经过香港。</p>`;
+      }else{
+        body+=sect('香港中转')+fgrid([
+          {k:'香港单据',v:'<span style="color:var(--success)">已生成，均已完成</span>'},
+          {k:'实物流向',v:'不经过香港'}
+        ]);
+      }
+    }
+    acts.push(pushBtn('sout',doc));
+    acts.push(`<button class="btn btn-ghost" onclick="toast('演示环境，暂不支持打印')">打印</button>`);
+  }
+
+  return docShell(doc.id,sub,pill,acts,body,dtabs);
+}
+
+
+function fmt(n){return (n<0?'-':'')+Math.abs(n).toLocaleString('zh-CN');}
+
+/* ---- 下推：弹窗确认 → 跳转目标账套 / 目标单据 ---- */
+const CHAIN={
+  CN:{
+    inquiry:{t:'purchase',l:'采购订单',d:'询价招标定标后，在大陆账套生成采购订单。'},
+    purchase:{t:'pnotice',l:'采购发货通知单',d:'采购订单确认后，在大陆账套生成采购发货通知单，通知供应商发货。'},
+    pnotice:{t:'preceive',l:'采购验收入库单',d:'供应商发货后，在大陆账套生成采购验收入库单。'},
+    preceive:{t:'sales',l:'销售订单',d:'设备验收入库后，在大陆账套生成销售订单。'},
+    sales:{t:'delivery',l:'销售发货申请单',d:'销售订单确认后，在大陆账套生成销售发货申请单。'},
+    delivery:{t:'sout',l:'销售出库单',d:'发货申请审批后，在大陆账套生成销售出库单。'},
+    sout:{t:'purchase',acc:'SA',l:'采购订单',d:'销售出库单完成后下推，在沙特账套生成采购订单，继续沙特采购链（采购发货通知单 → 采购验收入库）。'}
+  },
+  HK:{
+    purchase:{t:'preceive',l:'采购验收入库单',d:'香港中转链第 2 步：香港账套采购订单 → 采购验收入库单。'},
+    preceive:{t:'sales',l:'销售订单',d:'香港中转链第 3 步：香港账套采购验收入库单 → 销售订单。'},
+    sales:{t:'sout',l:'销售出库单',d:'香港中转链第 4 步：香港账套销售订单 → 销售出库单。'},
+    sout:{t:'purchase',acc:'SA',l:'采购订单',d:'香港销售出库单完成后回到沙特账套生成采购订单，继续沙特采购链（采购发货通知单 → 采购验收入库）。'}
+  },
+  SA:{
+    purchase:{t:'pnotice',l:'采购发货通知单',d:'在沙特账套生成采购发货通知单，通知供应商发货。'},
+    pnotice:{t:'preceive',l:'采购验收入库单',d:'在沙特账套生成采购验收入库单，入库后流程结束。'}
+  }
+};
+function pushTarget(type,doc,acc){
+  acc=acc||state.account;
+  if(type==='accplan'){
+    return doc.devType==='新设备'
+      ? {acc:'CN',t:'inquiry',l:'询价招标单',d:'需求设备为「新设备」，按跨国采购执行下推，在大陆账套生成询价招标单。'}
+      : {acc:'CN',t:'sales',l:'销售订单',d:'需求设备为「二手设备」，按跨国调拨执行下推，在大陆账套生成销售订单。'};
+  }
+  const c=(CHAIN[acc]||{})[type];
+  if(!c)return null;
+  return {acc:c.acc||acc,t:c.t,l:c.l,d:c.d};
+}
+function firstDocId(acc,type){const g=DB[type]&&DB[type][acc];return (g&&g[0]&&g[0].id)||'';}
+/* 未完成（可继续流转）的首张单据：下推产出的是待办单，优先跳它 */
+const DONE_ST=['已完成','已出库','已入库','已通知','已定标','已生效'];
+function openFirst(acc,type){
+  const g=DB[type]&&DB[type][acc];if(!g)return '';
+  const r=g.find(x=>DONE_ST.indexOf(x.status)<0);
+  return r?r.id:'';
+}
+/* 下推按钮：无下游则返回空字符串 */
+function pushBtn(type,doc,label){
+  const tg=pushTarget(type,doc);if(!tg)return '';
+  return `<button class="btn btn-primary" onclick="openPush('${type}','${doc.id}')">${icon('arrow')}${label||('下推'+tg.l)}</button>`;
+}
+/* 关联单据优先：存在上下游关联时取关联单，否则取目标账套首张 */
+function relatedId(doc,acc,t){
+  const g=DB[t]&&DB[t][acc];if(!g)return '';
+  if(t==='purchase'){const r=g.find(x=>x.inquiryNo===doc.id);return r?r.id:'';}
+  if(t==='pnotice'){const r=g.find(x=>x.order===doc.id);return r?r.id:'';}
+  if(t==='preceive'){const r=g.find(x=>x.notice===doc.id)||g.find(x=>x.order===doc.id);return r?r.id:'';}
+  if(t==='sout'){const r=g.find(x=>x.delivery===doc.id)||g.find(x=>x.order===doc.id);return r?r.id:'';}
+  if(t==='delivery'){const r=g.find(x=>x.order===doc.id);return r?r.id:'';}
+  if(t==='sales'){if(doc.order){const r=g.find(x=>x.upPurchase===doc.order)||g.find(x=>x.purchaseOrderNo===doc.order);if(r)return r.id;}return '';}
+  return '';
+}
+function saPurchaseId(){
+  const g=DB.purchase.SA||[];
+  const r=g.find(x=>x.id==='PO-SA-2026001')||g[g.length-1];
+  return r?r.id:firstDocId('SA','purchase');
+}
+/* 该销售订单已回连生成的沙特采购订单（remark 内带源销售订单号） */
+function saPurchaseForSo(sid){
+  const g=DB.purchase.SA||[];
+  const r=g.find(x=>(x.remark||'').indexOf(sid)>=0);
+  return r?r.id:saPurchaseId();
+}
+function openPush(type,id){
+  const doc=findDoc(type,id);if(!doc)return;
+  if(type==='accplan'&&doc.status!=='执行中'){toast('仅「执行中」的计划单可下推');return;}
+  const tg=pushTarget(type,doc);
+  if(!tg){toast('该单据已是流程终点，没有可下推的下游单据');return;}
+  const srcAcc=state.account;
+  /* 大陆账套销售出库单：判定关联销售订单是否香港中转 */
+  let hkSo=null,so0=null;
+  if(type==='sout'){so0=findDoc('sales',doc.order);if(so0&&so0.hk)hkSo=so0;}
+  const hkPending=!!hkSo&&hkSo.status==='待下推';
+  const explicit=(type==='accplan'&&doc.down)?doc.down:null;
+  const tAcc=explicit?explicit.acc:tg.acc;
+  let targetId;
+  if(explicit)targetId=explicit.id;
+  else if(type==='sout'){
+    if(hkPending){
+      /* 香港链已登记回连的沙特采购订单时，弹窗目标单据与跳转目标保持一致 */
+      const _hs=(DB.sout.HK||[]).find(x=>x.id===hkIds(hkSo.id).sout);
+      targetId=(_hs&&_hs.saPo)||hkIds(hkSo.id).sapo;
+    }
+    else if(hkSo)targetId=saPurchaseForSo(hkSo.id);
+    else targetId=(so0&&so0.purchaseOrderNo&&DB.purchase.SA.some(x=>x.id===so0.purchaseOrderNo))?so0.purchaseOrderNo:saPurchaseId();
+    if(!hkPending&&(!firstDocId('SA','purchase')||!DB.purchase.SA.some(x=>x.id===targetId)))targetId=saPurchaseId();
+  }else targetId=relatedId(doc,tAcc,tg.t)||openFirst(tAcc,tg.t)||firstDocId(tAcc,tg.t);
+  const hkBlock=hkSo?`
+    <div class="hktip">${icon('transit')}${hkPending?'本次会从香港中转':'已从香港中转'}</div>
+    <ul class="genlist hklist">
+      <li><span class="gi">${icon('check')}</span><span class="gn">香港账套 · 采购订单</span><span class="gt">${hkPending?'自动产生':'已完成'}</span></li>
+      <li><span class="gi">${icon('check')}</span><span class="gn">香港账套 · 采购验收入库单</span><span class="gt">${hkPending?'自动产生':'已完成'}</span></li>
+      <li><span class="gi">${icon('check')}</span><span class="gn">香港账套 · 销售订单</span><span class="gt">${hkPending?'自动产生':'已完成'}</span></li>
+      <li><span class="gi">${icon('check')}</span><span class="gn">香港账套 · 销售出库单</span><span class="gt">${hkPending?'自动产生':'已完成'}</span></li>
+    </ul>
+    <p class="note">${hkPending
+      ?'香港账套 4 张单据按上述顺序自动产生，均为「已完成」；只做账务流转、实物不经过香港。香港销售出库单完成后回到沙特账套生成采购订单，继续沙特采购链（采购发货通知单 → 采购验收入库）。'
+      :'香港账套 4 张单据已生成并完成，沙特采购订单已回连生成，可继续沙特采购链（采购发货通知单 → 采购验收入库）。'}</p>`:'';
+  $('modal').innerHTML=`<div class="box" style="width:${hkSo?'560px':'520px'}">
+    <div class="mh"><h3>下推确认</h3><p>确认后生成下游单据，并跳转至目标账套的单据详情页</p></div>
+    <div class="mb">
+      <div class="rvrow"><span class="rk">源单据</span><span class="rv">${ACCOUNTS[srcAcc].name} · ${META[type][0]}　<span class="mono">${doc.id}</span></span></div>
+      <div class="rvrow"><span class="rk">目标账套</span><span class="rv">${ACCOUNTS[tAcc].name}${tAcc!==srcAcc?' <span class="tag tag-cross">跨账套</span>':''}</span></div>
+      <div class="rvrow"><span class="rk">目标单据</span><span class="rv">${tg.l}　<span class="mono">${targetId}</span></span></div>
+      <div class="rvrow" style="border-bottom:none"><span class="rk">流转说明</span><span class="rv" style="font-weight:500">${tg.d}</span></div>
+      ${hkBlock}
+    </div>
+    <div class="mf"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" id="pushOk">确认下推</button></div>
+  </div>`;
+  $('modal').classList.add('on');
+  $('pushOk').onclick=()=>{
+    closeModal();
+    let destId=targetId;
+    if(hkPending)destId=ensureHKChain(hkSo.id);
+    jumpTo(tAcc,tg.t,destId);
+  };
+}
+/* 跳转：切账套 + 切页面 + 打开目标单据详情 */
+function jumpTo(acc,type,id){
+  state.account=acc;
+  state.page=hasPage(acc,type)?type:firstPage(acc);
+  state.detail={type,id};
+  state.dtab='info';
+  render();
+  toast(`已跳转：${ACCOUNTS[acc].name} · ${META[type][0]} ${id}`);
+}
+/* 香港中转链的确定性单号：由源销售订单号派生，便于重复演示 */
+function hkIds(sid){
+  const m=String(sid).match(/(\d{4})$/);const n=m?m[1]:'0000';
+  return {po:'PO-HK-T'+n,pr:'PR-HK-T'+n,so:'SO-HK-T'+n,sout:'SOut-HK-T'+n,
+          sapo:'PO-SA-T'+n, sapn:'PN-SA-T'+n, sapr:'PR-SA-T'+n};
+}
+/* 生成香港 4 单 + 沙特采购订单（幂等），返回沙特采购订单号 */
+function ensureHKChain(sid){
+  const ids=hkIds(sid);
+  /* 回连的沙特采购订单：若香港销售出库单已登记 saPo 映射（如新设备案例回连 PO-SA-2026001），沿用该单，不重复建单 */
+  const _hkSout=(DB.sout.HK||[]).find(x=>x.id===ids.sout);
+  const sapo=(_hkSout&&_hkSout.saPo)?_hkSout.saPo:ids.sapo;
+  /* 明细取自源销售订单，保证香港单据与大陆单据的设备编号一致 */
+  const _so=DB.sales.CN.find(x=>x.id===sid)||{};
+  const _ls=(_so.lines&&_so.lines.length)?_so.lines:[{code:'EQ-0011',host:'B200044121',prodName:'6米电动剪叉车 二手',model:'1930ES'}];
+  const _a=_ls[0],_b=_ls[1]||_ls[0];
+  if(!DB.purchase.HK.some(x=>x.id===ids.po)){
+    DB.purchase.HK.unshift({id:ids.po,date:'2026-12-08',status:'已完成',st:'success',amt:'¥1,270,000',
+      orderStatus:'已完成',type:'中转采购',company:'香港公司 B',ourContact:'Leung',ourPhone:'+852 ****3388',
+      party:'大陆公司 A',contact:'陈工',phone:'138****2211',
+      invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+      amtTax:'¥1,270,000',amtNoTax:'¥1,123,893.81',warranty:'365 天',
+      extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+      relatedParty:'Y',contractAmt:'¥1,270,000',inquiryNo:'—',bondAmt:'¥0',
+      remark:'香港中转自动生成（源销售订单 '+sid+'）',
+      lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:_a.code,desc:'6米二手',qty:'15',unit:'台',
+        priceTax:'¥84,667',subTax:'¥1,270,000',priceNoTax:'¥74,927.43',subNoTax:'¥1,123,893.81',remark:'—'}]});
+    DB.preceive.HK.unshift({id:ids.pr,date:'2026-12-08',status:'已完成',st:'success',
+      order:ids.po,notice:'—',party:'大陆公司 A',warehouse:'香港中转仓',qty:'15 台',unit:'台',
+      qc:'合格',inspector:'Leung',remark:'香港中转自动生成',
+      lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:_a.code,desc:'6米二手',planQty:'15',realQty:'15',unit:'台',qc:'合格'}]});
+    DB.sales.HK.unshift({id:ids.so,hkDoc:true,date:'2026-12-08',status:'已完成',st:'success',amt:'¥1,300,000',
+      customer:'沙特公司 C',prod:'中转 二手设备 6米电动剪叉车',hk:false,
+      bizDept:'海外事业部',bizUnit:'中转业务组',outlet:'香港中转点',creator:'Leung',
+      company:'香港公司 B',orderDate:'2026-12-08',country:'沙特阿拉伯',isHK:'否',
+      transitType:'二手设备',tradeArea:'中东',consigneeCompany:'沙特公司 C',purchaseOrderNo:ids.po,
+      currency:'CNY',consigneeCurrency:'USD',
+      shipMethod:'我方物流',receiveMethod:'客户自提',tradeTerms:'CIF',receiveTradeTerms:'CIF',availableDate:'2026-12-10',
+      consignee:'Ahmed',consigneePhone:'+966 5****8899',address:'香港葵涌中转仓',
+      lines:[{no:1,code:_a.code,host:_a.host,cate:'设备',st:'已完成',prodName:_a.prodName,model:_a.model,brand:_a.brand,hours:_a.hours,year:_a.year},
+             {no:2,code:_b.code,host:_b.host,cate:'设备',st:'已完成',prodName:_b.prodName,model:_b.model,brand:_b.brand,hours:_b.hours,year:_b.year}]});
+    DB.sout.HK.unshift({id:ids.sout,saPo:sapo,date:'2026-12-08',status:'已完成',st:'success',
+      order:ids.so,delivery:'—',customer:'沙特公司 C',warehouse:'香港中转仓',qty:'15 台',unit:'台',
+      shipMethod:'我方物流',operator:'Leung',remark:'香港中转自动生成',
+      lines:[{no:1,code:_a.code,host:_a.host,prodName:_a.prodName,model:_a.model,qty:'8',unit:'台',warehouse:'香港中转仓'},
+             {no:2,code:_b.code,host:_b.host,prodName:_b.prodName,model:_b.model,qty:'7',unit:'台',warehouse:'香港中转仓'}]});
+  }
+  if(!DB.purchase.SA.some(x=>x.id===sapo)){
+    DB.purchase.SA.unshift({id:sapo,date:'2026-12-08',status:'待入库',st:'warning',amt:'¥1,300,000',
+      orderStatus:'待入库',type:'跨国采购',company:'沙特公司 C',ourContact:'Ahmed',ourPhone:'+966 5****8899',
+      party:'香港公司 B',contact:'Leung',phone:'+852 ****3388',
+      invoiceType:'增值税普通发票',taxRate:'13%',currency:'人民币',
+      amtTax:'¥1,300,000',amtNoTax:'¥1,150,442.48',warranty:'365 天',
+      extraFee:'无',deposit:'无',depositRatio:'0%',depositAmt:'¥0',
+      relatedParty:'Y',contractAmt:'¥1,300,000',inquiryNo:'—',bondAmt:'¥0',
+      remark:'香港中转回连生成（源销售订单 '+sid+'）',
+      lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:_a.code,desc:'6米二手',qty:'15',unit:'台',
+        priceTax:'¥86,667',subTax:'¥1,300,000',priceNoTax:'¥76,696.46',subNoTax:'¥1,150,442.48',remark:'—'}]});
+  }
+  if(!DB.pnotice.SA.some(x=>x.id===ids.sapn||x.order===sapo)){
+    DB.pnotice.SA.unshift({id:ids.sapn,date:'2026-12-08',status:'已完成',st:'success',
+      order:sapo,party:'香港公司 B',company:'沙特公司 C',qty:'15 台',unit:'台',
+      expectDate:'2026-12-09',shipMethod:'国际海运',warehouse:'沙特达曼仓',
+      contact:'Leung',phone:'+852 ****3388',remark:'香港中转回连生成',
+      lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:_a.code,desc:'6米二手',qty:'15',unit:'台',expectDate:'2026-12-09',remark:'—'}]});
+  }
+  if(!DB.preceive.SA.some(x=>x.id===ids.sapr||x.order===sapo)){
+    DB.preceive.SA.unshift({id:ids.sapr,date:'2026-12-08',status:'已入库',st:'success',
+      order:sapo,notice:ids.sapn,party:'香港公司 B',warehouse:'沙特达曼仓',qty:'15 台',unit:'台',
+      qc:'合格',inspector:'Ahmed',remark:'香港中转回连生成',
+      lines:[{no:1,cate:'EG0203-ZG 剪叉车',code:_a.code,desc:'6米二手',planQty:'15',realQty:'15',unit:'台',qc:'合格'}]});
+  }
+  const s=DB.sales.CN.find(x=>x.id===sid);if(s){s.status='已出库';s.st='success';s.purchaseOrderNo=sapo;}
+  (DB.sout.CN||[]).forEach(o=>{if(o.order===sid){o.status='已完成';o.st='success';}});
+  return sapo;
+}
+/* ---- 下游单据全链：从计划单出发只读遍历，供计划单详情页展示 ---- */
+function nextStepIds(acc,type,doc,tg){
+  const explicit=(type==='accplan'&&doc.down)?doc.down:null;
+  if(explicit)return [{acc:explicit.acc,t:explicit.t,id:explicit.id}];
+  if(type==='sout'){
+    const so=(doc.order&&findDoc('sales',doc.order))||null;
+    if(so&&so.hk){
+      const ids=hkIds(so.id),out=[];
+      if(DB.purchase.HK.some(x=>x.id===ids.po))out.push({acc:'HK',t:'purchase',id:ids.po});
+      if(DB.preceive.HK.some(x=>x.id===ids.pr))out.push({acc:'HK',t:'preceive',id:ids.pr});
+      if(DB.sales.HK.some(x=>x.id===ids.so))out.push({acc:'HK',t:'sales',id:ids.so});
+      if(DB.sout.HK.some(x=>x.id===ids.sout))out.push({acc:'HK',t:'sout',id:ids.sout});
+      if(out.length)return out;
+    }
+    if(so){
+      /* 香港销售出库单已登记回连的沙特采购订单（saPo）时优先使用，其次按确定性单号推导 */
+      if(doc.saPo&&(DB.purchase.SA||[]).some(x=>x.id===doc.saPo))
+        return [{acc:'SA',t:'purchase',id:doc.saPo}];
+      /* 香港销售出库单：由香港销售订单号确定性推出回连的沙特采购订单（SO-HK-T6002 → PO-SA-T6002） */
+      if(/^SO-HK-/.test(doc.order||'')){
+        const sap='PO-SA-'+doc.order.slice(6);
+        if((DB.purchase.SA||[]).some(x=>x.id===sap))return [{acc:'SA',t:'purchase',id:sap}];
+      }
+      if(so.purchaseOrderNo&&(DB.purchase.SA||[]).some(x=>x.id===so.purchaseOrderNo))
+        return [{acc:'SA',t:'purchase',id:so.purchaseOrderNo}];
+      const hit=(DB.purchase.SA||[]).find(x=>(x.remark||'').indexOf(so.id)>=0);
+      if(hit)return [{acc:'SA',t:'purchase',id:hit.id}];
+    }
+    return [];
+  }
+  const id=relatedId(doc,tg.acc,tg.t);
+  return id?[{acc:tg.acc,t:tg.t,id:id}]:[];
+}
+function chainOf(plan){
+  const out=[],seen={};
+  const q=[{acc:'SA',type:'accplan',doc:plan}];
+  seen['SA|accplan|'+plan.id]=1;
+  let guard=0;
+  while(q.length&&guard++<40){
+    const cur=q.shift();
+    const tg=pushTarget(cur.type,cur.doc,cur.acc);if(!tg)continue;
+    const nxt=nextStepIds(cur.acc,cur.type,cur.doc,tg);
+    for(const n of nxt){
+      const k=n.acc+'|'+n.t+'|'+n.id;if(seen[k])continue;seen[k]=1;
+      const d=findDoc(n.t,n.id);if(!d)continue;
+      out.push({acc:n.acc,t:n.t,id:n.id});
+      q.push({acc:n.acc,type:n.t,doc:d});
+    }
+  }
+  return out;
+}
+
+/* ---- 资产配置计划单：评审 / 下推 ---- */
+let rvState={id:'',mode:'',file:''};
+function openReview(id){
+  const doc=DB.accplan.find(d=>d.id===id);if(!doc)return;
+  const isNew=doc.devType==='新设备';
+  const good=isNew?'跨国采购':'跨国调拨',bad=isNew?'跨国调拨':'跨国采购';
+  rvState={id,mode:good,file:''};
+  $('modal').innerHTML=`<div class="box" style="width:520px">
+    <div class="mh"><h3>评审 · 资产配置计划单</h3><p>评审中状态只能执行评审：确定满足方式并上传交付标准，提交后单据转为「执行中」</p></div>
+    <div class="mb">
+      <div class="rvrow"><span class="rk">计划单编号</span><span class="rv mono">${doc.id}</span></div>
+      <div class="rvrow"><span class="rk">需求方公司</span><span class="rv">${doc.customer}</span></div>
+      <div class="rvrow"><span class="rk">需求设备类型</span><span class="rv">${doc.devType}</span></div>
+      <div class="rvrow"><span class="rk">满足方式</span>
+        <div class="rvtags">
+          <button class="rvt on" id="rvGood">${good}</button>
+          <button class="rvt dis" disabled title="需求设备类型为${doc.devType}，不可选">${bad}</button>
+        </div>
+      </div>
+      <div class="rvrow"><span class="rk">交付标准</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <input type="file" id="rvFileInput" hidden>
+          <button class="btn btn-ghost" id="rvUp">上传附件</button>
+          <span class="rv" id="rvFile" style="font-weight:500;color:var(--sub)">未上传</span>
+        </div>
+      </div>
+      <div class="rvrow" style="border-bottom:none"><span class="rk">评审意见</span>
+        <textarea class="ipt" id="rvRemark" rows="2" style="height:auto;padding:8px 10px;width:100%;resize:vertical" placeholder="选填，如：按跨国调拨执行，交付标准见附件"></textarea>
+      </div>
+      <div class="rvtip">满足方式由需求设备类型决定：新设备 → 跨国采购；二手设备 → 跨国调拨。交付标准为附件形式，评审时必传，随单据带至下游单据供查看。</div>
+    </div>
+    <div class="mf"><button class="btn btn-ghost" onclick="closeModal()">取消</button><button class="btn btn-primary" id="rvOk">提交评审</button></div>
+  </div>`;
+  $('modal').classList.add('on');
+  $('rvGood').onclick=()=>{rvState.mode=good;toast('满足方式：'+good);};
+  $('rvUp').onclick=()=>$('rvFileInput').click();
+  $('rvFileInput').onchange=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    rvState.file=f.name;const el=$('rvFile');
+    el.textContent=f.name+' · 已上传';el.style.color='var(--brand)';
+  };
+  $('rvOk').onclick=submitReview;
+}
+function submitReview(){
+  const doc=DB.accplan.find(d=>d.id===rvState.id);if(!doc)return;
+  if(!rvState.mode){toast('请选择满足方式');return;}
+  if(!rvState.file){toast('请上传交付标准附件后再提交评审');return;}
+  doc.status='执行中';doc.st='warning';doc.step=3;
+  doc.mode=rvState.mode;doc.deliveryStd=rvState.file+'（附件）';
+  doc.reviewDate='2026-12-09';
+  doc.reviewComment=(($('rvRemark')&&$('rvRemark').value.trim())||'按'+rvState.mode+'执行，交付标准见附件。');
+  (doc.lines||[]).forEach(l=>l.mode=rvState.mode);
+  closeModal();
+  toast('评审已提交，计划单转为执行中');
+  render();
+  setTimeout(()=>openDoc('accplan',doc.id),200);
+}
+function closeModal(){ $('modal').classList.remove('on'); }
+
+/* ---- toast ---- */
+let toastTimer;
+function toast(msg){
+  const t=$('toast');
+  t.innerHTML=`${icon('check')}<span>${msg}</span>`;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('on'),2400);
+}
+
+/* ---- account dropdown ---- */
+$('acctBtn').onclick=e=>{e.stopPropagation();$('acct').classList.toggle('open');};
+document.addEventListener('click',e=>{if(!$('acct').contains(e.target))$('acct').classList.remove('open');});
+
+render();
 </script>
 </body>
 </html>
